@@ -4,7 +4,7 @@
 
 export const state = {
   viewMode: "3D", // "2D" | "3D" | "PLAN"
-  basemap: "dark",
+  basemap: "esri-dark",
   theme: "CATEGORY",
   selectedOsmId: "18115516", // Default: MLC (#9)
   selectedVacantId: "SLY-MLC-01-C04",

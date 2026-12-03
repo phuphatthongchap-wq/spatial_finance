@@ -24,29 +24,57 @@ export const DATA_URLS = {
 };
 
 export const BASEMAP_SOURCES = {
-  dark: {
+  "esri-dark": {
     tiles: [
-      "https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png",
-      "https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png"
+      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
     ],
-    bg: "#070d19"
-  },
-  light: {
-    tiles: [
-      "https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png",
-      "https://b.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png"
+    refTiles: [
+      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
     ],
-    bg: "#e2e8f0"
+    bg: "#070d19",
+    opacity: 0.95,
+    attribution: "© Esri, HERE, Garmin, OpenStreetMap contributors"
   },
-  satellite: {
+  "esri-satellite": {
     tiles: [
       "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
     ],
-    bg: "#0b1324"
+    bg: "#0b1324",
+    opacity: 0.96,
+    attribution: "© Esri, Maxar, Earthstar Geographics"
+  },
+  "esri-street": {
+    tiles: [
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"
+    ],
+    bg: "#e2e8f0",
+    opacity: 0.96,
+    attribution: "© Esri, TomTom, Garmin, OpenStreetMap contributors"
+  },
+  "esri-light": {
+    tiles: [
+      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+    ],
+    refTiles: [
+      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
+    ],
+    bg: "#e2e8f0",
+    opacity: 0.96,
+    attribution: "© Esri, HERE, Garmin, OpenStreetMap contributors"
+  },
+  osm: {
+    tiles: [
+      "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+    ],
+    bg: "#e2e8f0",
+    opacity: 0.95,
+    attribution: "© OpenStreetMap contributors"
   },
   offline: {
     tiles: null,
-    bg: "#091121"
+    bg: "#091121",
+    opacity: 1,
+    attribution: "Clean Vector Canvas"
   }
 };
 

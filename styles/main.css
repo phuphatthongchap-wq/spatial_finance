@@ -145,7 +145,7 @@ input[type="range"]::-webkit-slider-thumb {
     color: #0f172a !important;
     overflow: visible !important;
   }
-  #map, header, #left-panel, #right-panel, #planModal, #pdpaModal, #bottom-status {
+  #map, header, #left-panel, #right-panel, #planModal, #pdpaModal, #camera-hud, #bottom-status {
     display: none !important;
   }
   #reportModal {

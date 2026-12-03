@@ -60,9 +60,11 @@
 
       <!-- Basemap Switcher -->
       <select id="selectBasemap" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-sky-500">
-        <option value="dark">🌙 Dark GIS (Carto)</option>
-        <option value="light">☀️ Light GIS (Proposal)</option>
-        <option value="satellite">🛰️ Satellite (Esri)</option>
+        <option value="esri-dark">🌙 Dark Gray (Esri)</option>
+        <option value="esri-satellite">🛰️ Satellite (Esri)</option>
+        <option value="esri-street">🗺️ Street Map (Esri)</option>
+        <option value="esri-light">☀️ Light Gray (Esri)</option>
+        <option value="osm">🌍 OpenStreetMap</option>
         <option value="offline">📐 Clean Vector (Offline)</option>
       </select>
     </div>
@@ -428,6 +430,28 @@
 
     </div>
   </aside>
+
+  <!-- FLOATING 3D CAMERA FREE-CONTROL HUD -->
+  <div id="camera-hud" class="fixed bottom-10 left-1/2 -translate-x-1/2 z-20 glass rounded-xl px-2.5 py-1.5 flex items-center gap-2 text-[10px] text-slate-200 shadow-xl flex-wrap justify-center max-w-[92vw]">
+    <button id="btnFreeOrbitMode" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-sky-300 font-semibold text-[10px] transition flex items-center gap-1" title="สลับโหมดลากเมาส์ซ้ายระหว่าง แพนแผนที่ กับ หมุน/เอียงกล้อง 3D อิสระ (หรือคลิกขวาลาก / Ctrl+ลาก ได้ตลอดเวลา)">
+      <i class="fa-solid fa-hand"></i> ลากซ้าย=แพน
+    </button>
+    <div class="h-4 w-px bg-slate-700 hidden sm:block"></div>
+    <div class="flex items-center gap-1.5" title="ปรับมุมก้ม-เงย 3D (Pitch 0°–85°)">
+      <span class="text-slate-400">เอียง:</span>
+      <input id="sliderCamPitch" type="range" min="0" max="85" step="1" value="56" class="w-20" />
+      <span id="valCamPitch" class="font-mono text-sky-300 w-7 text-right">56°</span>
+    </div>
+    <div class="h-4 w-px bg-slate-700 hidden sm:block"></div>
+    <div class="flex items-center gap-1">
+      <button id="btnRotLeft" class="px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 transition" title="หมุนซ้าย 45°"><i class="fa-solid fa-rotate-left"></i></button>
+      <button id="btnResetNorth" class="px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 font-mono transition" title="ตั้งทิศเหนือ (0°)">N <span id="valCamBearing">336°</span></button>
+      <button id="btnRotRight" class="px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 transition" title="หมุนขวา 45°"><i class="fa-solid fa-rotate-right"></i></button>
+      <button id="btnAutoOrbit" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition flex items-center gap-1" title="หมุนกล้อง 3D รอบพื้นที่อัตโนมัติ">
+        <i class="fa-solid fa-globe"></i> 360°
+      </button>
+    </div>
+  </div>
 
   <!-- BOTTOM TELEMETRY STATUS BAR -->
   <footer id="bottom-status" class="fixed bottom-1.5 left-2.5 right-2.5 z-20 flex items-center justify-between px-3 py-1 rounded-lg glass text-[10px] text-slate-400 pointer-events-none">

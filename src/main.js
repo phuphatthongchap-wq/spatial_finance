@@ -5,7 +5,7 @@
 import { state, dataStore } from "./state/store.js";
 import { loadAllDatasets } from "./services/dataService.js";
 import { runSpatialAnalysis } from "./analysis/spatialEngine.js";
-import { initMap, setViewMode, resetCamera, switchBasemap } from "./map/mapManager.js";
+import { initMap, setViewMode, resetCamera, switchBasemap, bindFreeCameraControls } from "./map/mapManager.js";
 import {
   addCustomLayers,
   applyLayerVisibility,
@@ -146,18 +146,13 @@ function wireControls() {
   document.getElementById("btnMode3D").addEventListener("click", () => setViewMode(map, "3D", syncLayersAndMarkers));
   document.getElementById("btnModePlanOrient").addEventListener("click", () => setViewMode(map, "PLAN", syncLayersAndMarkers));
 
-  // Basemap Switcher
+  // Basemap Switcher (Lossless visibility toggle — buildings stay intact)
   document.getElementById("selectBasemap").addEventListener("change", (e) => {
-    switchBasemap(map, e.target.value, () => {
-      addCustomLayers(map, {
-        onLayersReady: () => {
-          syncLayersAndMarkers();
-          refreshSelectedBuildingOverlay(map);
-          refreshCatchmentOverlay(map);
-        }
-      });
-    });
+    switchBasemap(map, e.target.value);
   });
+
+  // Free 3D Camera Controls HUD
+  bindFreeCameraControls(map);
 
   // Thematic Color Mode
   document.getElementById("selectTheme").addEventListener("change", (e) => {
