@@ -29,11 +29,12 @@ export function buildBaseStyle(activeKey = "esri-dark") {
     if (!cfg.tiles) return;
 
     const srcId = `basemap-src-${key}`;
+    const tileMaxZoom = cfg.maxzoom ?? 18;
     sources[srcId] = {
       type: "raster",
       tiles: cfg.tiles,
       tileSize: 256,
-      maxzoom: 19,
+      maxzoom: tileMaxZoom,
       attribution: cfg.attribution || "© Esri / OpenStreetMap"
     };
 
@@ -51,7 +52,7 @@ export function buildBaseStyle(activeKey = "esri-dark") {
         type: "raster",
         tiles: cfg.refTiles,
         tileSize: 256,
-        maxzoom: 19
+        maxzoom: tileMaxZoom
       };
       layers.push({
         id: `basemap-ref-layer-${key}`,
@@ -66,6 +67,12 @@ export function buildBaseStyle(activeKey = "esri-dark") {
   return {
     version: 8,
     glyphs: GLYPHS_URL,
+    light: {
+      anchor: "viewport",
+      color: "#fff7ed",
+      intensity: 0.45,
+      position: [1.5, 210, 42]
+    },
     sources,
     layers
   };

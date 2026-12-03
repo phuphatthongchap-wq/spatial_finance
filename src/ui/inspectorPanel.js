@@ -47,29 +47,29 @@ export function renderTargetHeader(p, vac) {
 
 export function renderAssetTab(p, vac, { onFloorChange, onOpenVacantFeasibility }) {
   document.getElementById("assetKpiGrid").innerHTML = `
-    <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-800">
-      <span class="text-[10px] text-slate-400 block">ฐานอาคาร (OSM)</span>
-      <span class="font-bold text-white text-xs">${p.footprint_sqm.toLocaleString()} <span class="text-[10px] font-normal text-slate-400">ตร.ม.</span></span>
+    <div class="bento-card p-2.5">
+      <span class="text-[10px] text-slate-400 flex items-center gap-1"><i class="fa-solid fa-vector-square text-slate-500 text-[9px]"></i>ฐานอาคาร</span>
+      <span class="font-bold text-white text-xs mt-0.5 block">${p.footprint_sqm.toLocaleString()} <span class="text-[10px] font-normal text-slate-400">ตร.ม.</span></span>
     </div>
-    <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-800">
-      <span class="text-[10px] text-slate-400 block">ใช้สอยรวม (${p.levels} ชั้น)</span>
-      <span class="font-bold text-sky-400 text-xs">${p.total_area_sqm.toLocaleString()} <span class="text-[10px] font-normal text-slate-400">ตร.ม.</span></span>
+    <div class="bento-card p-2.5">
+      <span class="text-[10px] text-slate-400 flex items-center gap-1"><i class="fa-solid fa-layer-group text-sky-400 text-[9px]"></i>ใช้สอย (${p.levels} ชั้น)</span>
+      <span class="font-bold text-sky-400 text-xs mt-0.5 block">${p.total_area_sqm.toLocaleString()} <span class="text-[10px] font-normal text-slate-400">ตร.ม.</span></span>
     </div>
-    <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-800">
-      <span class="text-[10px] text-slate-400 block">ความจุคน (Proxy)</span>
-      <span class="font-bold text-emerald-400 text-xs">${p.capacity_persons.toLocaleString()} <span class="text-[10px] font-normal text-slate-400">คน</span></span>
+    <div class="bento-card p-2.5">
+      <span class="text-[10px] text-slate-400 flex items-center gap-1"><i class="fa-solid fa-users text-emerald-400 text-[9px]"></i>ความจุคน</span>
+      <span class="font-bold text-emerald-400 text-xs mt-0.5 block">${p.capacity_persons.toLocaleString()} <span class="text-[10px] font-normal text-slate-400">คน</span></span>
     </div>
-    <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-800">
-      <span class="text-[10px] text-slate-400 block">ความสูง LOD 1-2</span>
-      <span class="font-bold text-amber-300 text-xs">${p.height_m} ม.</span>
+    <div class="bento-card p-2.5">
+      <span class="text-[10px] text-slate-400 flex items-center gap-1"><i class="fa-solid fa-arrows-up-down text-amber-400 text-[9px]"></i>ความสูง 3D</span>
+      <span class="font-bold text-amber-300 text-xs mt-0.5 block">${p.height_m} ม.</span>
     </div>
-    <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-800">
-      <span class="text-[10px] text-slate-400 block">ราคาประเมินตลาด</span>
-      <span class="font-bold text-white text-xs">${(p.appraisal_thb / 1e6).toFixed(1)} <span class="text-[10px] font-normal text-slate-400">ลบ.</span></span>
+    <div class="bento-card p-2.5">
+      <span class="text-[10px] text-slate-400 flex items-center gap-1"><i class="fa-solid fa-coins text-sky-300 text-[9px]"></i>ราคาประเมิน</span>
+      <span class="font-bold text-white text-xs mt-0.5 block">${(p.appraisal_thb / 1e6).toFixed(1)} <span class="text-[10px] font-normal text-slate-400">ลบ.</span></span>
     </div>
-    <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-800">
-      <span class="text-[10px] text-slate-400 block">อายุอาคาร</span>
-      <span class="font-bold text-slate-200 text-xs">${p.bldg_age_yr} ปี</span>
+    <div class="bento-card p-2.5">
+      <span class="text-[10px] text-slate-400 flex items-center gap-1"><i class="fa-solid fa-clock-rotate-left text-slate-400 text-[9px]"></i>อายุอาคาร</span>
+      <span class="font-bold text-slate-200 text-xs mt-0.5 block">${p.bldg_age_yr} ปี</span>
     </div>
   `;
 

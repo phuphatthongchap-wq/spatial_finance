@@ -58,7 +58,7 @@ export function setMarkersVisibility(showVacantPins, showGateLabels) {
 }
 
 export function bindMapInteractions(map, { onSelectVacant, onSelectBuilding }) {
-  const clickableLayers = ["bldg-3d-extrude", "bldg-2d-fill", "plan-labels-circle"];
+  const clickableLayers = ["bldg-3d-extrude", "bldg-3d-slabs", "bldg-3d-roofs", "bldg-2d-fill", "plan-labels-circle"];
 
   clickableLayers.forEach(lid => {
     map.on("click", lid, (e) => {

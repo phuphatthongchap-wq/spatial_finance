@@ -9,6 +9,7 @@ export const state = {
   selectedOsmId: "18115516", // Default: MLC (#9)
   selectedVacantId: "SLY-MLC-01-C04",
   selectedFloor: "ALL",
+  cutawayHideUpper: false, // false = X-Ray translucent upper floors, true = hide upper floors completely
   catchmentRadius: 250,
   selectedBizCat: "PHARMA",
   heightScale: 1.2,

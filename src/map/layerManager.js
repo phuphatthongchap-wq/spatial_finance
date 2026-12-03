@@ -1,10 +1,140 @@
 /**
- * Layer Manager: Thematic Color Expressions, Custom GIS Sources/Layers, 3D Floor Slice & Catchment Buffer
+ * Layer Manager: Thematic Color Expressions, Campus-Wide Multi-Floor + Roof 3D Architecture,
+ * Selected Building Architectural Floor Slice (Slabs, Recessed Glass, Core, X-Ray Cutaway) & Catchment Buffer
  */
 
 import { BUSINESS_RULES } from "../config/mapConfig.js";
 import { state, dataStore } from "../state/store.js";
 import { createCirclePolygon } from "../analysis/spatialEngine.js";
+
+/**
+ * Scales a GeoJSON Polygon or MultiPolygon around a reference centroid [lon, lat]
+ * to create realistic overhanging floor slabs (1.0), recessed facades (0.95),
+ * interior room cores (0.78), and rooftop penthouses (0.48).
+ */
+function scaleGeometryAboutCentroid(geometry, centroid, factor) {
+  if (!geometry || factor === 1) return geometry;
+  const [cx, cy] = centroid;
+  const scaleRing = (ring) => ring.map(([x, y]) => [cx + (x - cx) * factor, cy + (y - cy) * factor]);
+
+  if (geometry.type === "Polygon") {
+    return {
+      type: "Polygon",
+      coordinates: geometry.coordinates.map(scaleRing)
+    };
+  }
+  if (geometry.type === "MultiPolygon") {
+    return {
+      type: "MultiPolygon",
+      coordinates: geometry.coordinates.map(poly => poly.map(scaleRing))
+    };
+  }
+  return geometry;
+}
+
+/**
+ * Builds campus-wide 3D architectural GeoJSON for EVERY building polygon:
+ * - Every story has a concrete floor slab (scale 1.0) + recessed wall (scale 0.95)
+ * - Every building has a rooftop parapet cap (scale 1.0) + mechanical penthouse (scale 0.48)
+ * Heights are stored unscaled (base_m, top_m) so the 3D Height Scale slider scales everything live.
+ */
+function buildAllBuildingsArchitecturalGeoJSON() {
+  const features = [];
+
+  dataStore.salayaGeoJSON.features.forEach(ft => {
+    const p = ft.properties;
+    if (!p.is_bldg) return;
+
+    const centroid = [p.lon, p.lat];
+    const lvls = Math.max(1, Math.min(p.levels || 3, 14));
+    const totalH = Math.max(4, p.height_m || lvls * 3.8);
+    const flH = totalH / lvls;
+    const slabThick = Math.min(0.38, flH * 0.12);
+
+    const geomFull = ft.geometry;
+    const geomWall = scaleGeometryAboutCentroid(geomFull, centroid, 0.95);
+    const geomPenthouse = scaleGeometryAboutCentroid(geomFull, centroid, 0.46);
+
+    // Base shared properties for thematic coloring, filtering & click identification
+    const sharedProps = {
+      osm_id: p.osm_id,
+      building_id: p.building_id,
+      plan_no: p.plan_no,
+      name_th: p.name_th,
+      category: p.category,
+      is_bldg: true,
+      is_mwit: Boolean(p.is_mwit),
+      has_vacant: Boolean(p.has_vacant),
+      tenant_count: p.tenant_count || 0,
+      capacity_persons: p.capacity_persons || 0,
+      est_roi_pct: p.est_roi_pct || 0,
+      levels: lvls,
+      height_m: totalH,
+      footprint_sqm: p.footprint_sqm
+    };
+
+    for (let f = 1; f <= lvls; f++) {
+      const baseM = (f - 1) * flH;
+      const slabTopM = baseM + slabThick;
+      const floorTopM = f * flH;
+
+      // 1. Concrete floor slab dividing every floor
+      features.push({
+        type: "Feature",
+        properties: {
+          ...sharedProps,
+          arch_part: "slab",
+          slab_color: f === 1 ? "#cbd5e1" : "#94a3b8",
+          base_m: +baseM.toFixed(2),
+          top_m: +slabTopM.toFixed(2)
+        },
+        geometry: geomFull
+      });
+
+      // 2. Recessed story wall (colored dynamically by Thematic GIS mode)
+      features.push({
+        type: "Feature",
+        properties: {
+          ...sharedProps,
+          arch_part: "wall",
+          base_m: +slabTopM.toFixed(2),
+          top_m: +(floorTopM - 0.05).toFixed(2)
+        },
+        geometry: geomWall
+      });
+    }
+
+    // 3. Rooftop parapet / roof deck cap
+    const roofTopM = totalH + 0.45;
+    features.push({
+      type: "Feature",
+      properties: {
+        ...sharedProps,
+        arch_part: "roof",
+        roof_color: "#475569",
+        base_m: +totalH.toFixed(2),
+        top_m: +roofTopM.toFixed(2)
+      },
+      geometry: geomFull
+    });
+
+    // 4. Rooftop mechanical penthouse / pitched crown
+    const pentTopM = roofTopM + Math.min(2.0, Math.max(0.9, flH * 0.45));
+    features.push({
+      type: "Feature",
+      properties: {
+        ...sharedProps,
+        arch_part: "penthouse",
+        roof_color: "#334155",
+        base_m: +roofTopM.toFixed(2),
+        top_m: +pentTopM.toFixed(2)
+      },
+      geometry: geomPenthouse
+    });
+  });
+
+  return { type: "FeatureCollection", features };
+}
 
 export function getColorExpression(theme) {
   if (theme === "CATEGORY") {
@@ -56,8 +186,12 @@ export function getColorExpression(theme) {
 }
 
 export function addCustomLayers(map, { onLayersReady } = {}) {
-  // 1. Main Salaya QGIS/OSM GeoJSON Source
+  // 1. Main Salaya QGIS/OSM GeoJSON Source (2D footprints + Aux)
   map.addSource("salaya-osm", { type: "geojson", data: dataStore.salayaGeoJSON });
+
+  // 1b. Campus-Wide Multi-Floor + Rooftop Architectural 3D Source (All 115 Buildings)
+  const campusArchGeoJSON = buildAllBuildingsArchitecturalGeoJSON();
+  map.addSource("salaya-3d-arch", { type: "geojson", data: campusArchGeoJSON });
 
   // 2. Aux Features (Parking, Swimming Pools, Green Areas)
   map.addLayer({
@@ -117,37 +251,105 @@ export function addCustomLayers(map, { onLayersReady } = {}) {
     }
   });
 
-  // 5. 3D Building Extrusion (LOD 1-2 from real OSM height / levels * 3.8m)
+  // 5a. All Buildings 3D Story Walls (recessed, themed by Category/Vacancy/Demand/ROI)
   map.addLayer({
     id: "bldg-3d-extrude",
     type: "fill-extrusion",
-    source: "salaya-osm",
-    filter: ["all", ["==", ["get", "is_bldg"], true], ["==", ["get", "is_mwit"], false]],
+    source: "salaya-3d-arch",
+    filter: ["all", ["==", ["get", "arch_part"], "wall"], ["==", ["get", "is_mwit"], false]],
     paint: {
       "fill-extrusion-color": getColorExpression(state.theme),
-      "fill-extrusion-height": ["*", ["get", "height_m"], state.heightScale],
-      "fill-extrusion-base": 0,
-      "fill-extrusion-opacity": state.viewMode === "3D" ? 0.84 : 0.0
+      "fill-extrusion-base": ["*", ["get", "base_m"], state.heightScale],
+      "fill-extrusion-height": ["*", ["get", "top_m"], state.heightScale],
+      "fill-extrusion-opacity": state.viewMode === "3D" ? 0.88 : 0.0,
+      "fill-extrusion-vertical-gradient": true
     }
   });
 
-  // 6. Selected Building Highlight & 3D Floor Isolation Slice
+  // 5b. All Buildings 3D Concrete Floor Slabs (crisp story-by-story architectural bands)
+  map.addLayer({
+    id: "bldg-3d-slabs",
+    type: "fill-extrusion",
+    source: "salaya-3d-arch",
+    filter: ["all", ["==", ["get", "arch_part"], "slab"], ["==", ["get", "is_mwit"], false]],
+    paint: {
+      "fill-extrusion-color": ["get", "slab_color"],
+      "fill-extrusion-base": ["*", ["get", "base_m"], state.heightScale],
+      "fill-extrusion-height": ["*", ["get", "top_m"], state.heightScale],
+      "fill-extrusion-opacity": state.viewMode === "3D" ? 0.94 : 0.0,
+      "fill-extrusion-vertical-gradient": true
+    }
+  });
+
+  // 5c. All Buildings 3D Rooftop Parapet & Mechanical Penthouse
+  map.addLayer({
+    id: "bldg-3d-roofs",
+    type: "fill-extrusion",
+    source: "salaya-3d-arch",
+    filter: ["all", ["in", ["get", "arch_part"], ["literal", ["roof", "penthouse"]]], ["==", ["get", "is_mwit"], false]],
+    paint: {
+      "fill-extrusion-color": ["get", "roof_color"],
+      "fill-extrusion-base": ["*", ["get", "base_m"], state.heightScale],
+      "fill-extrusion-height": ["*", ["get", "top_m"], state.heightScale],
+      "fill-extrusion-opacity": state.viewMode === "3D" ? 0.95 : 0.0,
+      "fill-extrusion-vertical-gradient": true
+    }
+  });
+
+  // 6. Selected Building Architectural 3D Multi-Floor Slice (Slabs + Facade + Active Core + X-Ray Cutaway)
   map.addSource("selected-bldg-src", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+
   map.addLayer({
     id: "selected-bldg-outline",
     type: "line",
     source: "selected-bldg-src",
-    paint: { "line-color": "#facc15", "line-width": 3.5 }
+    filter: ["==", ["get", "part"], "footprint"],
+    paint: {
+      "line-color": "#38bdf8",
+      "line-width": 3,
+      "line-opacity": 0.9
+    }
   });
+
   map.addLayer({
-    id: "selected-floor-slice",
+    id: "selected-floor-solid",
     type: "fill-extrusion",
     source: "selected-bldg-src",
+    filter: ["==", ["get", "renderGroup"], "solid"],
     paint: {
-      "fill-extrusion-color": "#facc15",
+      "fill-extrusion-color": ["get", "color"],
       "fill-extrusion-base": ["get", "slice_base"],
       "fill-extrusion-height": ["get", "slice_top"],
-      "fill-extrusion-opacity": 0.96
+      "fill-extrusion-opacity": state.viewMode === "3D" ? 0.96 : 0.0,
+      "fill-extrusion-vertical-gradient": true
+    }
+  });
+
+  map.addLayer({
+    id: "selected-floor-glass",
+    type: "fill-extrusion",
+    source: "selected-bldg-src",
+    filter: ["==", ["get", "renderGroup"], "glass"],
+    paint: {
+      "fill-extrusion-color": ["get", "color"],
+      "fill-extrusion-base": ["get", "slice_base"],
+      "fill-extrusion-height": ["get", "slice_top"],
+      "fill-extrusion-opacity": state.viewMode === "3D" ? 0.58 : 0.0,
+      "fill-extrusion-vertical-gradient": true
+    }
+  });
+
+  map.addLayer({
+    id: "selected-upper-ghost",
+    type: "fill-extrusion",
+    source: "selected-bldg-src",
+    filter: ["==", ["get", "renderGroup"], "ghost"],
+    paint: {
+      "fill-extrusion-color": ["get", "color"],
+      "fill-extrusion-base": ["get", "slice_base"],
+      "fill-extrusion-height": ["get", "slice_top"],
+      "fill-extrusion-opacity": state.viewMode === "3D" ? 0.16 : 0.0,
+      "fill-extrusion-vertical-gradient": false
     }
   });
 
@@ -243,24 +445,44 @@ export function applyLayerVisibility(map, { setMarkersVisibility, renderThemeLeg
   const showVac = document.getElementById("chkVacantPins").checked;
   const showAux = document.getElementById("chkAux").checked;
   const showMwit = document.getElementById("chkMWIT").checked;
+  const is3D = state.viewMode === "3D";
 
-  const bldgFilter = showMwit
+  const baseBldgFilter = showMwit
     ? ["==", ["get", "is_bldg"], true]
     : ["all", ["==", ["get", "is_bldg"], true], ["==", ["get", "is_mwit"], false]];
 
-  map.setFilter("bldg-3d-extrude", bldgFilter);
-  map.setFilter("bldg-2d-fill", bldgFilter);
-  map.setFilter("bldg-2d-outline", bldgFilter);
+  const buildArchFilter = (partExpr) => {
+    const clauses = [partExpr];
+    if (!showMwit) clauses.push(["==", ["get", "is_mwit"], false]);
+    if (state.selectedOsmId && is3D) clauses.push(["!=", ["get", "osm_id"], state.selectedOsmId]);
+    return ["all", ...clauses];
+  };
+
+  map.setFilter("bldg-3d-extrude", buildArchFilter(["==", ["get", "arch_part"], "wall"]));
+  map.setFilter("bldg-3d-slabs", buildArchFilter(["==", ["get", "arch_part"], "slab"]));
+  map.setFilter("bldg-3d-roofs", buildArchFilter(["in", ["get", "arch_part"], ["literal", ["roof", "penthouse"]]]));
+  map.setFilter("bldg-2d-fill", baseBldgFilter);
+  map.setFilter("bldg-2d-outline", baseBldgFilter);
 
   const lblFilter = showMwit ? ["has", "label"] : ["==", ["get", "is_mwit"], false];
   map.setFilter("plan-labels-circle", lblFilter);
   map.setFilter("plan-labels-text", lblFilter);
 
-  document.getElementById("hdr-bldg-count").textContent = showMwit ? "115" : "99";
+  const bldgCountText = showMwit ? "115" : "99";
+  document.getElementById("hdr-bldg-count").textContent = bldgCountText;
+  const chkBldgCount = document.getElementById("chk-bldg-count");
+  if (chkBldgCount) chkBldgCount.textContent = bldgCountText;
+  const kpiBldgCount = document.getElementById("kpi-bldg-count");
+  if (kpiBldgCount) kpiBldgCount.textContent = bldgCountText;
 
-  map.setLayoutProperty("bldg-3d-extrude", "visibility", showBldg ? "visible" : "none");
+  map.setLayoutProperty("bldg-3d-extrude", "visibility", showBldg && is3D ? "visible" : "none");
+  map.setLayoutProperty("bldg-3d-slabs", "visibility", showBldg && is3D ? "visible" : "none");
+  map.setLayoutProperty("bldg-3d-roofs", "visibility", showBldg && is3D ? "visible" : "none");
   map.setLayoutProperty("bldg-2d-fill", "visibility", showBldg ? "visible" : "none");
   map.setLayoutProperty("bldg-2d-outline", "visibility", showBldg ? "visible" : "none");
+  map.setLayoutProperty("selected-floor-solid", "visibility", showBldg && is3D ? "visible" : "none");
+  map.setLayoutProperty("selected-floor-glass", "visibility", showBldg && is3D ? "visible" : "none");
+  map.setLayoutProperty("selected-upper-ghost", "visibility", showBldg && is3D && !state.cutawayHideUpper ? "visible" : "none");
   map.setLayoutProperty("aux-fill", "visibility", showAux ? "visible" : "none");
   map.setLayoutProperty("plan-labels-circle", "visibility", showLabels ? "visible" : "none");
   map.setLayoutProperty("plan-labels-text", "visibility", showLabels ? "visible" : "none");
@@ -273,12 +495,21 @@ export function applyLayerVisibility(map, { setMarkersVisibility, renderThemeLeg
     setMarkersVisibility(showVac, showLabels);
   }
 
-  // Update 2D vs 3D opacity
-  const is3D = state.viewMode === "3D";
-  map.setPaintProperty("bldg-3d-extrude", "fill-extrusion-opacity", is3D ? 0.84 : 0.0);
-  map.setPaintProperty("bldg-3d-extrude", "fill-extrusion-height", ["*", ["get", "height_m"], state.heightScale]);
+  // Update 2D vs 3D opacity & dynamic height scale across all architectural layers
+  const baseExpr = ["*", ["get", "base_m"], state.heightScale];
+  const topExpr = ["*", ["get", "top_m"], state.heightScale];
+  ["bldg-3d-extrude", "bldg-3d-slabs", "bldg-3d-roofs"].forEach(lid => {
+    map.setPaintProperty(lid, "fill-extrusion-base", baseExpr);
+    map.setPaintProperty(lid, "fill-extrusion-height", topExpr);
+  });
+
+  map.setPaintProperty("bldg-3d-extrude", "fill-extrusion-opacity", is3D ? 0.88 : 0.0);
+  map.setPaintProperty("bldg-3d-slabs", "fill-extrusion-opacity", is3D ? 0.94 : 0.0);
+  map.setPaintProperty("bldg-3d-roofs", "fill-extrusion-opacity", is3D ? 0.95 : 0.0);
   map.setPaintProperty("bldg-2d-fill", "fill-opacity", is3D ? 0.0 : 0.72);
-  map.setPaintProperty("selected-floor-slice", "fill-extrusion-opacity", is3D ? 0.96 : 0.0);
+  map.setPaintProperty("selected-floor-solid", "fill-extrusion-opacity", is3D ? 0.96 : 0.0);
+  map.setPaintProperty("selected-floor-glass", "fill-extrusion-opacity", is3D ? 0.58 : 0.0);
+  map.setPaintProperty("selected-upper-ghost", "fill-extrusion-opacity", is3D ? 0.16 : 0.0);
 
   // Update thematic color
   const colorExpr = getColorExpression(state.theme);
@@ -288,33 +519,211 @@ export function applyLayerVisibility(map, { setMarkersVisibility, renderThemeLeg
   if (renderThemeLegend) renderThemeLegend();
 }
 
+/**
+ * Generates realistic architectural multi-floor 3D geometry for the selected building:
+ * - Overhanging concrete floor slabs (scale 1.0) between every story
+ * - Recessed glass curtain walls (scale 0.94)
+ * - Highlighted active floor with luminous concrete deck + interior room core (scale 0.78)
+ * - Solid structural lower floors + translucent X-Ray (or cutaway) upper floors
+ * - Rooftop parapet & mechanical penthouse cap
+ */
 export function refreshSelectedBuildingOverlay(map) {
   if (!map.getSource("selected-bldg-src")) return;
   const ft = dataStore.buildingByOsm[state.selectedOsmId];
   if (!ft) return;
 
   const p = ft.properties;
-  const lvls = Math.max(1, p.levels || 3);
-  const totalH = p.height_m * state.heightScale;
+  const centroid = [p.lon, p.lat];
+  const lvls = Math.max(1, Math.min(p.levels || 3, 14));
+  const totalH = Math.max(4, (p.height_m || lvls * 3.8) * state.heightScale);
   const flH = totalH / lvls;
+  const slabThick = Math.min(0.42, flH * 0.13);
+  const vac = dataStore.vacantByOsm[p.osm_id];
 
-  let sliceBase = 0;
-  let sliceTop = totalH + 0.4;
-  if (state.selectedFloor !== "ALL") {
-    const fNum = parseInt(state.selectedFloor, 10);
-    sliceBase = Math.max(0, (fNum - 1) * flH);
-    sliceTop = fNum * flH + 0.2;
+  const geomFull = ft.geometry;
+  const geomFacade = scaleGeometryAboutCentroid(geomFull, centroid, 0.94);
+  const geomCore = scaleGeometryAboutCentroid(geomFull, centroid, 0.78);
+  const geomPenthouse = scaleGeometryAboutCentroid(geomFull, centroid, 0.48);
+
+  const features = [
+    {
+      type: "Feature",
+      properties: { part: "footprint", renderGroup: "none" },
+      geometry: geomFull
+    }
+  ];
+
+  const isAll = state.selectedFloor === "ALL";
+  const focusFloor = isAll ? null : parseInt(state.selectedFloor, 10);
+
+  for (let f = 1; f <= lvls; f++) {
+    const baseZ = (f - 1) * flH;
+    const slabTopZ = baseZ + slabThick;
+    const floorTopZ = f * flH;
+    const isVacantFloor = vac && vac.floor === f;
+
+    if (isAll) {
+      features.push({
+        type: "Feature",
+        properties: {
+          part: "slab",
+          renderGroup: "solid",
+          color: f === 1 ? "#cbd5e1" : "#94a3b8",
+          slice_base: baseZ,
+          slice_top: slabTopZ
+        },
+        geometry: geomFull
+      });
+      features.push({
+        type: "Feature",
+        properties: {
+          part: "facade",
+          renderGroup: "glass",
+          color: isVacantFloor ? "#10b981" : (f % 2 === 1 ? "#38bdf8" : "#0284c7"),
+          slice_base: slabTopZ,
+          slice_top: floorTopZ - 0.08
+        },
+        geometry: geomFacade
+      });
+      features.push({
+        type: "Feature",
+        properties: {
+          part: "core",
+          renderGroup: "solid",
+          color: isVacantFloor ? "#059669" : "#1e293b",
+          slice_base: slabTopZ,
+          slice_top: floorTopZ - 0.14
+        },
+        geometry: geomCore
+      });
+    } else if (f < focusFloor) {
+      features.push({
+        type: "Feature",
+        properties: {
+          part: "lower-slab",
+          renderGroup: "solid",
+          color: "#64748b",
+          slice_base: baseZ,
+          slice_top: slabTopZ
+        },
+        geometry: geomFull
+      });
+      features.push({
+        type: "Feature",
+        properties: {
+          part: "lower-wall",
+          renderGroup: "solid",
+          color: "#1e293b",
+          slice_base: slabTopZ,
+          slice_top: floorTopZ - 0.06
+        },
+        geometry: geomFacade
+      });
+    } else if (f === focusFloor) {
+      const accentColor = isVacantFloor ? "#10b981" : "#f59e0b";
+      const deckColor = isVacantFloor ? "#a7f3d0" : "#fef08a";
+      const glassColor = isVacantFloor ? "#34d399" : "#fbbf24";
+
+      features.push({
+        type: "Feature",
+        properties: {
+          part: "active-slab",
+          renderGroup: "solid",
+          color: deckColor,
+          slice_base: baseZ,
+          slice_top: slabTopZ + 0.12
+        },
+        geometry: geomFull
+      });
+      features.push({
+        type: "Feature",
+        properties: {
+          part: "active-core",
+          renderGroup: "solid",
+          color: accentColor,
+          slice_base: slabTopZ + 0.12,
+          slice_top: floorTopZ - 0.18
+        },
+        geometry: geomCore
+      });
+      features.push({
+        type: "Feature",
+        properties: {
+          part: "active-glass",
+          renderGroup: "glass",
+          color: glassColor,
+          slice_base: slabTopZ + 0.12,
+          slice_top: floorTopZ - 0.06
+        },
+        geometry: geomFacade
+      });
+      features.push({
+        type: "Feature",
+        properties: {
+          part: "active-ceiling",
+          renderGroup: "solid",
+          color: "#e2e8f0",
+          slice_base: floorTopZ - 0.12,
+          slice_top: floorTopZ + 0.05
+        },
+        geometry: geomFull
+      });
+    } else {
+      features.push({
+        type: "Feature",
+        properties: {
+          part: "upper-ghost-slab",
+          renderGroup: "ghost",
+          color: "#bae6fd",
+          slice_base: baseZ,
+          slice_top: slabTopZ
+        },
+        geometry: geomFull
+      });
+      features.push({
+        type: "Feature",
+        properties: {
+          part: "upper-ghost-wall",
+          renderGroup: "ghost",
+          color: "#38bdf8",
+          slice_base: slabTopZ,
+          slice_top: floorTopZ - 0.08
+        },
+        geometry: geomFacade
+      });
+    }
+  }
+
+  // Rooftop Parapet & Mechanical Penthouse
+  const roofGroup = isAll ? "solid" : (focusFloor === lvls ? "none" : "ghost");
+  if (roofGroup !== "none") {
+    features.push({
+      type: "Feature",
+      properties: {
+        part: "roof-cap",
+        renderGroup: roofGroup,
+        color: roofGroup === "solid" ? "#475569" : "#94a3b8",
+        slice_base: totalH,
+        slice_top: totalH + 0.45
+      },
+      geometry: geomFull
+    });
+    features.push({
+      type: "Feature",
+      properties: {
+        part: "roof-penthouse",
+        renderGroup: roofGroup,
+        color: roofGroup === "solid" ? "#334155" : "#7dd3fc",
+        slice_base: totalH + 0.45,
+        slice_top: totalH + 0.45 + Math.min(2.2, flH * 0.55)
+      },
+      geometry: geomPenthouse
+    });
   }
 
   map.getSource("selected-bldg-src").setData({
     type: "FeatureCollection",
-    features: [
-      {
-        type: "Feature",
-        properties: { slice_base: sliceBase, slice_top: sliceTop },
-        geometry: ft.geometry
-      }
-    ]
+    features
   });
 }
 
@@ -324,7 +733,6 @@ export function refreshCatchmentOverlay(map) {
   const tp = sp.targetProps;
   const features = [createCirclePolygon(tp.lon, tp.lat, sp.radiusM)];
 
-  // Add geodesic demand spokes to top 14 surrounding buildings inside radius
   sp.nearbyBldgs.slice(1, 15).forEach(nb => {
     features.push({
       type: "Feature",

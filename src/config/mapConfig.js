@@ -31,6 +31,7 @@ export const BASEMAP_SOURCES = {
     refTiles: [
       "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
     ],
+    maxzoom: 16,
     bg: "#070d19",
     opacity: 0.95,
     attribution: "© Esri, HERE, Garmin, OpenStreetMap contributors"
@@ -39,6 +40,7 @@ export const BASEMAP_SOURCES = {
     tiles: [
       "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
     ],
+    maxzoom: 18,
     bg: "#0b1324",
     opacity: 0.96,
     attribution: "© Esri, Maxar, Earthstar Geographics"
@@ -47,6 +49,7 @@ export const BASEMAP_SOURCES = {
     tiles: [
       "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"
     ],
+    maxzoom: 18,
     bg: "#e2e8f0",
     opacity: 0.96,
     attribution: "© Esri, TomTom, Garmin, OpenStreetMap contributors"
@@ -58,6 +61,7 @@ export const BASEMAP_SOURCES = {
     refTiles: [
       "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
     ],
+    maxzoom: 16,
     bg: "#e2e8f0",
     opacity: 0.96,
     attribution: "© Esri, HERE, Garmin, OpenStreetMap contributors"
@@ -66,6 +70,7 @@ export const BASEMAP_SOURCES = {
     tiles: [
       "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
     ],
+    maxzoom: 18,
     bg: "#e2e8f0",
     opacity: 0.95,
     attribution: "© OpenStreetMap contributors"

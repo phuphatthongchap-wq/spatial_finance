@@ -46,12 +46,17 @@ export function renderVacantSidebarList({ onSelectVacant }) {
       const active = v.room_id === state.selectedVacantId;
       return `
         <button data-vacant-id="${v.room_id}"
-          class="vacant-item-btn w-full text-left px-2.5 py-2 rounded-lg border transition flex items-center justify-between gap-2 ${active ? "bg-emerald-950/70 border-emerald-400 text-white" : "bg-slate-900/70 border-slate-800 hover:border-slate-600 text-slate-200"}">
-          <div class="min-w-0">
+          class="vacant-item-btn w-full text-left p-2.5 rounded-xl border transition flex items-center justify-between gap-2 relative overflow-hidden ${active ? "bg-gradient-to-r from-emerald-950/80 to-slate-900/90 border-emerald-400/70 text-white shadow-lg shadow-emerald-950/40" : "bg-slate-900/65 border-slate-800/90 hover:border-slate-600 text-slate-200"}">
+          <span class="absolute left-0 top-0 bottom-0 w-1 ${active ? "bg-emerald-400" : "bg-slate-700"}"></span>
+          <div class="min-w-0 pl-1.5">
             <div class="font-semibold text-[11px] truncate">${v.label}</div>
-            <div class="text-[10px] text-slate-400 font-mono">${v.room_id} • ชั้น ${v.floor}</div>
+            <div class="text-[10px] text-slate-400 font-mono flex items-center gap-1.5 mt-0.5">
+              <span>${v.room_id}</span>
+              <span class="text-slate-600">•</span>
+              <span class="text-sky-300">ชั้น ${v.floor}</span>
+            </div>
           </div>
-          <span class="shrink-0 px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold">${v.area_sqm} ตร.ม.</span>
+          <span class="shrink-0 px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-[10px] font-bold">${v.area_sqm} ตร.ม.</span>
         </button>
       `;
     })

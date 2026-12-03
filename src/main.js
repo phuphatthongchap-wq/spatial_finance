@@ -83,7 +83,15 @@ function updateAllPanels(autoPickTopBiz = false) {
   // 2. Render Header, Tab 1, Tab 2, Tab 3, Tab 4
   renderTargetHeader(p, vac);
   renderAssetTab(p, vac, {
-    onFloorChange: () => refreshSelectedBuildingOverlay(map),
+    onFloorChange: () => {
+      if (state.viewMode !== "3D") {
+        setViewMode(map, "3D", syncLayersAndMarkers);
+      } else if (map.getPitch() < 45) {
+        map.easeTo({ pitch: 60, duration: 450 });
+      }
+      refreshSelectedBuildingOverlay(map);
+      syncLayersAndMarkers();
+    },
     onOpenVacantFeasibility: handleOpenVacantFeasibility
   });
   renderSpatialTab(sp, { onSelectBusinessCategory: handleSelectBusinessCategory });
@@ -91,6 +99,7 @@ function updateAllPanels(autoPickTopBiz = false) {
   renderApiTab();
   refreshSelectedBuildingOverlay(map);
   refreshCatchmentOverlay(map);
+  syncLayersAndMarkers();
 }
 
 function selectVacantSpace(roomId, fly = true) {
@@ -154,10 +163,45 @@ function wireControls() {
   // Free 3D Camera Controls HUD
   bindFreeCameraControls(map);
 
-  // Thematic Color Mode
-  document.getElementById("selectTheme").addEventListener("change", (e) => {
-    state.theme = e.target.value;
+  // 3D Floor Cutaway (X-Ray vs Hide Upper Floors)
+  const btnCutaway = document.getElementById("btnToggleCutaway");
+  if (btnCutaway) {
+    btnCutaway.addEventListener("click", () => {
+      state.cutawayHideUpper = !state.cutawayHideUpper;
+      if (state.cutawayHideUpper) {
+        btnCutaway.className = "text-[10px] px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 font-semibold transition";
+        btnCutaway.innerHTML = `<i class="fa-solid fa-scissors mr-0.5"></i>ตัดชั้นบนออก`;
+      } else {
+        btnCutaway.className = "text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 font-semibold transition";
+        btnCutaway.innerHTML = `<i class="fa-solid fa-eye mr-0.5"></i>X-Ray ชั้นบน`;
+      }
+      syncLayersAndMarkers();
+    });
+  }
+
+  // Thematic Color Mode (Select + 2x2 Quick Cards)
+  const selectThemeEl = document.getElementById("selectTheme");
+  const applyThemeChoice = (themeKey) => {
+    state.theme = themeKey;
+    if (selectThemeEl) selectThemeEl.value = themeKey;
+    document.querySelectorAll(".theme-card").forEach(card => {
+      card.classList.toggle("active", card.getAttribute("data-theme") === themeKey);
+    });
     syncLayersAndMarkers();
+  };
+  selectThemeEl.addEventListener("change", (e) => applyThemeChoice(e.target.value));
+  document.querySelectorAll(".theme-card").forEach(card => {
+    card.addEventListener("click", () => applyThemeChoice(card.getAttribute("data-theme")));
+  });
+
+  // Left Panel Sub-Tabs (Vacant & Theme vs GIS Layers)
+  document.querySelectorAll(".left-subtab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const target = btn.getAttribute("data-left-tab");
+      document.querySelectorAll(".left-subtab").forEach(b => b.classList.toggle("active", b === btn));
+      document.getElementById("left-pane-vacant").classList.toggle("hidden", target !== "vacant");
+      document.getElementById("left-pane-layers").classList.toggle("hidden", target !== "layers");
+    });
   });
 
   // Layer Checkboxes
@@ -253,13 +297,48 @@ function wireControls() {
   document.getElementById("btnDownloadGeoJSON").addEventListener("click", exportGeoJSON);
   bindGeoJSONUpload({ onGeoJSONLoaded: (gj) => setUploadedGeoJSON(map, gj) });
 
-  // Mobile drawer toggles
+  // Collapsible Left & Right Panels + Mobile Drawer Toggles
+  const leftPanel = document.getElementById("left-panel");
+  const rightPanel = document.getElementById("right-panel");
+  const btnExpandLeft = document.getElementById("btnExpandLeft");
+  const btnExpandRight = document.getElementById("btnExpandRight");
+
+  const setLeftCollapsed = (collapsed) => {
+    leftPanel.classList.toggle("panel-collapsed-left", collapsed);
+    btnExpandLeft.classList.toggle("hidden", !collapsed);
+  };
+  const setRightCollapsed = (collapsed) => {
+    rightPanel.classList.toggle("panel-collapsed-right", collapsed);
+    btnExpandRight.classList.toggle("hidden", !collapsed);
+  };
+
+  document.getElementById("btnCollapseLeft").addEventListener("click", () => setLeftCollapsed(true));
+  btnExpandLeft.addEventListener("click", () => setLeftCollapsed(false));
+  document.getElementById("btnCollapseRight").addEventListener("click", () => setRightCollapsed(true));
+  btnExpandRight.addEventListener("click", () => setRightCollapsed(false));
+
   document.getElementById("btnToggleLeft").addEventListener("click", () => {
-    document.getElementById("left-panel").classList.toggle("hidden");
+    setLeftCollapsed(!leftPanel.classList.contains("panel-collapsed-left"));
   });
   document.getElementById("btnToggleRight").addEventListener("click", () => {
-    document.getElementById("right-panel").classList.toggle("hidden");
+    setRightCollapsed(!rightPanel.classList.contains("panel-collapsed-right"));
   });
+
+  // Dynamic header offset so side panels never get overlapped when header wraps
+  const headerEl = document.querySelector("header");
+  const syncPanelTop = () => {
+    if (!headerEl) return;
+    const topPx = Math.ceil(headerEl.getBoundingClientRect().bottom) + 8;
+    if (leftPanel) leftPanel.style.top = `${topPx}px`;
+    if (rightPanel) rightPanel.style.top = `${topPx}px`;
+    if (btnExpandLeft) btnExpandLeft.style.top = `${topPx}px`;
+    if (btnExpandRight) btnExpandRight.style.top = `${topPx}px`;
+  };
+  if (headerEl && typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(syncPanelTop).observe(headerEl);
+  }
+  window.addEventListener("resize", syncPanelTop);
+  syncPanelTop();
 }
 
 // =========================================================================

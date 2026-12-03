@@ -35,11 +35,11 @@
       <div>
         <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-sm font-bold text-white tracking-tight">MU Space & Asset Intelligence</h1>
-          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">QGIS/OSM Real Polygons</span>
-          <span class="hidden sm:inline text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">On-Premise 4-Tier</span>
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">3D Multi-Floor LOD 2.5</span>
+          <span class="hidden sm:inline text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">QGIS/OSM Real</span>
         </div>
         <p class="text-[11px] text-slate-400">
-          กลุ่มพื้นที่ศาลายา (<span id="hdr-bldg-count" class="text-sky-300 font-semibold">115</span> อาคารจริง + <span class="text-emerald-300 font-semibold">8</span> พื้นที่เช่าว่าง + แปลนอ้างอิง 1–66)
+          กลุ่มพื้นที่ศาลายา (<span id="hdr-bldg-count" class="text-sky-300 font-semibold">99</span> อาคารจริง + <span class="text-emerald-300 font-semibold">8</span> พื้นที่เช่าว่าง + แปลนอ้างอิง 1–66)
         </p>
       </div>
     </div>
@@ -50,7 +50,7 @@
         <i class="fa-solid fa-map text-sky-400"></i> 2D GIS
       </button>
       <button id="btnMode3D" class="view-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white shadow transition flex items-center gap-1.5">
-        <i class="fa-solid fa-cubes"></i> 3D LOD 1-2
+        <i class="fa-solid fa-cubes"></i> 3D อาคาร
       </button>
       <button id="btnModePlanOrient" class="view-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition flex items-center gap-1.5" title="หมุนแผนที่ให้ตรงกับทิศแปลนพื้นที่ศาลายา (ทิศเหนืออยู่ขวา ถ.พุทธมณฑลสาย 4 อยู่ล่าง)">
         <i class="fa-solid fa-compass text-amber-400"></i> ทิศแปลนศาลายา
@@ -91,173 +91,331 @@
     </div>
   </header>
 
-  <!-- LEFT PANEL: GIS LAYERS, SEARCH & VACANT SPACES -->
-  <aside id="left-panel" class="fixed top-16 left-2.5 bottom-10 w-72 z-20 glass rounded-xl flex flex-col overflow-hidden transition-all duration-300">
-    <div class="px-3 py-2.5 border-b border-slate-800 flex items-center justify-between bg-slate-900/60">
-      <span class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-        <i class="fa-solid fa-sliders text-sky-400"></i> ควบคุมชั้นข้อมูล WebGIS
-      </span>
-      <button id="btnResetCamera" class="text-[11px] text-sky-400 hover:text-sky-300">
-        <i class="fa-solid fa-crosshairs mr-0.5"></i> รีเซ็ตมุมมอง
-      </button>
+  <!-- FLOATING EXPAND BUTTONS (Visible when panels are collapsed) -->
+  <button id="btnExpandLeft" class="hidden fixed top-20 left-2.5 z-20 glass rounded-xl px-3 py-2 text-xs font-semibold text-sky-300 hover:text-white hover:border-sky-400 transition flex items-center gap-1.5 shadow-xl" title="เปิดแผงควบคุมชั้นข้อมูล">
+    <i class="fa-solid fa-chevron-right"></i> ชั้นข้อมูล
+  </button>
+  <button id="btnExpandRight" class="hidden fixed top-20 right-2.5 z-20 glass rounded-xl px-3 py-2 text-xs font-semibold text-amber-300 hover:text-white hover:border-amber-400 transition flex items-center gap-1.5 shadow-xl" title="เปิดแผงวิเคราะห์อาคารและทำเล">
+    วิเคราะห์ <i class="fa-solid fa-chevron-left"></i>
+  </button>
+
+  <!-- =========================================================================
+       REDESIGNED LEFT PANEL: SPATIAL EXPLORER & LAYER STUDIO
+  ========================================================================= -->
+  <aside id="left-panel" class="fixed top-16 left-2.5 bottom-10 w-[300px] max-w-[90vw] z-20 glass-panel rounded-2xl flex flex-col overflow-hidden transition-all duration-300">
+    <!-- Left Panel Header -->
+    <div class="px-3.5 py-2.5 border-b border-slate-800/80 flex items-center justify-between bg-slate-900/50">
+      <div class="flex items-center gap-2">
+        <span class="w-6 h-6 rounded-lg bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400 text-[11px]">
+          <i class="fa-solid fa-compass-drafting"></i>
+        </span>
+        <div>
+          <div class="text-xs font-bold text-white leading-tight">Spatial Explorer</div>
+          <div class="text-[10px] text-slate-400">ค้นหาอาคาร & ชั้นข้อมูล GIS</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1">
+        <button id="btnResetCamera" class="w-7 h-7 rounded-lg bg-slate-800/80 hover:bg-sky-500/20 text-sky-400 border border-slate-700/70 transition flex items-center justify-center text-[11px]" title="รีเซ็ตมุมกล้องเริ่มต้น">
+          <i class="fa-solid fa-crosshairs"></i>
+        </button>
+        <button id="btnCollapseLeft" class="w-7 h-7 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white border border-slate-700/70 transition flex items-center justify-center text-[11px]" title="ซ่อนแผงซ้าย">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+      </div>
     </div>
 
-    <div class="p-3 space-y-3.5 overflow-y-auto flex-1 text-xs">
-      <!-- Search OSM Buildings -->
+    <!-- Campus Quick KPIs + Search -->
+    <div class="p-3 pb-2 space-y-2.5 border-b border-slate-800/70 bg-slate-950/30">
+      <!-- 3 Mini KPI Pills -->
+      <div class="grid grid-cols-3 gap-1.5 text-center">
+        <div class="py-1.5 px-1 rounded-xl bg-slate-900/80 border border-slate-800/90">
+          <div id="kpi-bldg-count" class="text-xs font-bold text-sky-400 font-mono">99</div>
+          <div class="text-[9px] text-slate-400">อาคาร 3D</div>
+        </div>
+        <div class="py-1.5 px-1 rounded-xl bg-emerald-950/40 border border-emerald-500/25">
+          <div class="text-xs font-bold text-emerald-400 font-mono">8</div>
+          <div class="text-[9px] text-emerald-300/80">พื้นที่ว่าง</div>
+        </div>
+        <div class="py-1.5 px-1 rounded-xl bg-amber-950/35 border border-amber-500/25">
+          <div class="text-xs font-bold text-amber-400 font-mono">24</div>
+          <div class="text-[9px] text-amber-300/80">ผู้เช่าปัจจุบัน</div>
+        </div>
+      </div>
+
+      <!-- Search Box -->
       <div>
         <div class="relative">
-          <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-500 text-[11px]"></i>
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-500 text-[11px]"></i>
           <input id="inputSearch" type="text" placeholder="ค้นหาอาคาร / เลขแปลน เช่น MLC, #9, วิศวะ..."
-            class="w-full bg-slate-900/90 border border-slate-700 rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+            class="w-full bg-slate-900/95 border border-slate-700/90 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 focus:ring-1 focus:ring-sky-500/40 transition" />
         </div>
-        <div id="searchDropdown" class="mt-1 max-h-40 overflow-y-auto space-y-1 hidden"></div>
+        <div id="searchDropdown" class="mt-1.5 max-h-44 overflow-y-auto space-y-1 hidden"></div>
       </div>
 
-      <!-- Thematic Color Mode -->
-      <div>
-        <label class="block text-[11px] font-semibold text-slate-300 mb-1">
-          <i class="fa-solid fa-palette text-sky-400 mr-1"></i>โหมดสีแผนที่ (Thematic GIS)
-        </label>
-        <select id="selectTheme" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
-          <option value="CATEGORY">🏢 ประเภทการใช้ประโยชน์อาคาร (TOR 5.1.2)</option>
-          <option value="VACANCY">🟢 สถานะพื้นที่เช่าพาณิชย์ & ห้องว่าง</option>
-          <option value="DEMAND">🔥 ความหนาแน่นความจุคน (Demand Proxy)</option>
-          <option value="ROI">💰 ศักยภาพผลตอบแทนลงทุน (Est. ROI %)</option>
-        </select>
-        <div id="themeLegend" class="mt-2 p-2 rounded-lg bg-slate-900/70 border border-slate-800 grid grid-cols-2 gap-1 text-[10px]"></div>
+      <!-- Sub-Tab Switcher inside Left Panel -->
+      <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-900/90 border border-slate-800/90 text-[11px] font-semibold">
+        <button data-left-tab="vacant" class="left-subtab active py-1.5 flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-store text-[10px]"></i> พื้นที่ว่าง & สี
+        </button>
+        <button data-left-tab="layers" class="left-subtab py-1.5 flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-layer-group text-[10px]"></i> ชั้นข้อมูล GIS
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable Left Panel Body -->
+    <div class="p-3 overflow-y-auto flex-1 text-xs space-y-3.5">
+
+      <!-- SUB-PANE 1: VACANT SPACES & THEMATIC COLORS -->
+      <div id="left-pane-vacant" class="space-y-3.5">
+        <!-- Thematic Color Quick Cards (Synced with hidden #selectTheme) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="section-eyebrow"><i class="fa-solid fa-palette text-sky-400 mr-1"></i>โหมดสีแผนที่ 3D</span>
+            <select id="selectTheme" class="sr-only" aria-label="Thematic Color Mode">
+              <option value="CATEGORY">CATEGORY</option>
+              <option value="VACANCY">VACANCY</option>
+              <option value="DEMAND">DEMAND</option>
+              <option value="ROI">ROI</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5" id="themeCardGrid">
+            <button data-theme="CATEGORY" class="theme-card active rounded-xl p-2 text-left">
+              <div class="flex items-center gap-1.5 text-[11px] font-semibold text-white">
+                <i class="fa-solid fa-building text-sky-400 text-[10px]"></i> ประเภทอาคาร
+              </div>
+              <div class="text-[9px] text-slate-400 mt-0.5">TOR 5.1.2</div>
+            </button>
+            <button data-theme="VACANCY" class="theme-card rounded-xl p-2 text-left">
+              <div class="flex items-center gap-1.5 text-[11px] font-semibold text-white">
+                <i class="fa-solid fa-door-open text-emerald-400 text-[10px]"></i> ห้องเช่าว่าง
+              </div>
+              <div class="text-[9px] text-slate-400 mt-0.5">8 จุดพร้อมเช่า</div>
+            </button>
+            <button data-theme="DEMAND" class="theme-card rounded-xl p-2 text-left">
+              <div class="flex items-center gap-1.5 text-[11px] font-semibold text-white">
+                <i class="fa-solid fa-fire text-orange-400 text-[10px]"></i> ความจุคน
+              </div>
+              <div class="text-[9px] text-slate-400 mt-0.5">Demand Proxy</div>
+            </button>
+            <button data-theme="ROI" class="theme-card rounded-xl p-2 text-left">
+              <div class="flex items-center gap-1.5 text-[11px] font-semibold text-white">
+                <i class="fa-solid fa-chart-line text-amber-400 text-[10px]"></i> ศักยภาพ ROI
+              </div>
+              <div class="text-[9px] text-slate-400 mt-0.5">Est. ROI %</div>
+            </button>
+          </div>
+          <div id="themeLegend" class="p-2 rounded-xl bg-slate-900/75 border border-slate-800/90 grid grid-cols-2 gap-1.5 text-[10px]"></div>
+        </div>
+
+        <!-- Vacant Commercial Spaces List -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="section-eyebrow text-emerald-300"><i class="fa-solid fa-sparkles mr-1"></i>พื้นที่พาณิชย์ว่าง (คลิกโฟกัส)</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-mono">8 ห้อง</span>
+          </div>
+          <div id="vacantList" class="space-y-1.5"></div>
+        </div>
       </div>
 
-      <!-- Featured Vacant Commercial Spaces -->
-      <div>
-        <div class="flex items-center justify-between mb-1.5">
-          <span class="text-[11px] font-semibold text-emerald-300">
-            <i class="fa-solid fa-store mr-1"></i>พื้นที่พาณิชย์ว่าง (คลิกวิเคราะห์)
-          </span>
-          <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono">8 ห้องว่าง</span>
+      <!-- SUB-PANE 2: GIS LAYERS & 3D HEIGHT SCALE -->
+      <div id="left-pane-layers" class="hidden space-y-3.5">
+        <div>
+          <div class="section-eyebrow mb-2"><i class="fa-solid fa-layer-group text-sky-400 mr-1"></i>เปิด/ปิดชั้นข้อมูล (Vector & 3D)</div>
+          <div class="space-y-1.5 text-[11px]">
+            <label class="bento-card flex items-center justify-between p-2.5 cursor-pointer">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-6 h-6 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0"><i class="fa-solid fa-cubes text-[10px]"></i></span>
+                <div class="truncate">
+                  <div class="font-semibold text-slate-100 truncate">อาคาร 3D ครบทุกชั้น (<span id="chk-bldg-count">99</span>)</div>
+                  <div class="text-[9px] text-slate-400">Multi-Floor Slabs + Roof</div>
+                </div>
+              </div>
+              <span class="gis-switch"><input type="checkbox" id="chkBuildings" checked /><span class="gis-switch-track"></span></span>
+            </label>
+
+            <label class="bento-card flex items-center justify-between p-2.5 cursor-pointer">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-6 h-6 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0"><i class="fa-solid fa-hashtag text-[10px]"></i></span>
+                <div class="truncate">
+                  <div class="font-semibold text-slate-100 truncate">เลขแปลน (#1–#66) & ประตู</div>
+                  <div class="text-[9px] text-slate-400">Plan Reference Labels</div>
+                </div>
+              </div>
+              <span class="gis-switch amber"><input type="checkbox" id="chkLabels" checked /><span class="gis-switch-track"></span></span>
+            </label>
+
+            <label class="bento-card flex items-center justify-between p-2.5 cursor-pointer">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-6 h-6 rounded-lg bg-sky-500/15 text-sky-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-bullseye text-[10px]"></i></span>
+                <div class="truncate">
+                  <div class="font-semibold text-slate-100 truncate">วง Catchment & เส้นอุปสงค์</div>
+                  <div class="text-[9px] text-slate-400">Geodesic Buffer & Spokes</div>
+                </div>
+              </div>
+              <span class="gis-switch"><input type="checkbox" id="chkCatchment" checked /><span class="gis-switch-track"></span></span>
+            </label>
+
+            <label class="bento-card flex items-center justify-between p-2.5 cursor-pointer">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-6 h-6 rounded-lg bg-amber-500/15 text-amber-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-shop text-[10px]"></i></span>
+                <div class="truncate">
+                  <div class="font-semibold text-slate-100 truncate">ผู้เช่าพาณิชย์ปัจจุบัน (24)</div>
+                  <div class="text-[9px] text-slate-400">Active Supply Points</div>
+                </div>
+              </div>
+              <span class="gis-switch amber"><input type="checkbox" id="chkCompetitors" checked /><span class="gis-switch-track"></span></span>
+            </label>
+
+            <label class="bento-card flex items-center justify-between p-2.5 cursor-pointer">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0"><i class="fa-solid fa-location-dot text-[10px]"></i></span>
+                <div class="truncate">
+                  <div class="font-semibold text-slate-100 truncate">หมุดพื้นที่ว่างพร้อมเช่า (8)</div>
+                  <div class="text-[9px] text-slate-400">Pulsing Vacant Markers</div>
+                </div>
+              </div>
+              <span class="gis-switch emerald"><input type="checkbox" id="chkVacantPins" checked /><span class="gis-switch-track"></span></span>
+            </label>
+
+            <label class="bento-card flex items-center justify-between p-2.5 cursor-pointer">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-6 h-6 rounded-lg bg-slate-700/60 text-slate-300 flex items-center justify-center shrink-0"><i class="fa-solid fa-square-parking text-[10px]"></i></span>
+                <div class="truncate">
+                  <div class="font-semibold text-slate-100 truncate">ลานจอดรถ / สระ / สวน (14)</div>
+                  <div class="text-[9px] text-slate-400">Auxiliary Landuse Polygons</div>
+                </div>
+              </div>
+              <span class="gis-switch"><input type="checkbox" id="chkAux" checked /><span class="gis-switch-track"></span></span>
+            </label>
+
+            <label class="bento-card flex items-center justify-between p-2.5 cursor-pointer">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-6 h-6 rounded-lg bg-purple-500/15 text-purple-400 flex items-center justify-center shrink-0"><i class="fa-solid fa-school text-[10px]"></i></span>
+                <div class="truncate">
+                  <div class="font-semibold text-slate-100 truncate">เขต รร.มหิดลวิทยานุสรณ์</div>
+                  <div class="text-[9px] text-slate-400">Include MWIT Zone (+16)</div>
+                </div>
+              </div>
+              <span class="gis-switch purple"><input type="checkbox" id="chkMWIT" /><span class="gis-switch-track"></span></span>
+            </label>
+          </div>
         </div>
-        <div id="vacantList" class="space-y-1.5 max-h-52 overflow-y-auto pr-0.5"></div>
+
+        <!-- 3D Extrusion Scale Studio Card -->
+        <div class="bento-card p-3 space-y-2">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-semibold text-slate-200"><i class="fa-solid fa-up-down text-sky-400 mr-1.5"></i>อัตราขยายความสูง 3D</span>
+            <span id="valHeightScale" class="font-mono text-sky-300 font-bold px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/30">1.2x</span>
+          </div>
+          <input id="sliderHeightScale" type="range" min="0.5" max="2.5" step="0.1" value="1.2" class="w-full" />
+          <div class="flex justify-between text-[9px] text-slate-500 font-mono">
+            <span>0.5x แบน</span>
+            <span>1.0x จริง</span>
+            <span>2.5x สูงเด่น</span>
+          </div>
+        </div>
       </div>
 
-      <!-- GIS Layer Toggles -->
-      <div>
-        <label class="block text-[11px] font-semibold text-slate-300 mb-1.5">
-          <i class="fa-solid fa-layer-group text-sky-400 mr-1"></i>ชั้นข้อมูลแผนที่ (GIS Layers)
-        </label>
-        <div class="space-y-1.5 text-[11px]">
-          <label class="flex items-center justify-between p-1.5 rounded-lg bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
-            <span class="flex items-center gap-2"><input type="checkbox" id="chkBuildings" checked class="accent-sky-500" /> อาคาร OSM จริง (115 อาคาร)</span>
-            <span class="text-[10px] text-slate-500 font-mono">Polygon</span>
-          </label>
-          <label class="flex items-center justify-between p-1.5 rounded-lg bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
-            <span class="flex items-center gap-2"><input type="checkbox" id="chkLabels" checked class="accent-sky-500" /> เลขแปลน (#1–#66) & ประตู 1–6</span>
-            <span class="text-[10px] text-amber-400 font-mono">Plan</span>
-          </label>
-          <label class="flex items-center justify-between p-1.5 rounded-lg bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
-            <span class="flex items-center gap-2"><input type="checkbox" id="chkCatchment" checked class="accent-sky-500" /> วงรัศมี Catchment & เส้นอุปสงค์</span>
-            <span class="text-[10px] text-sky-400 font-mono">Buffer</span>
-          </label>
-          <label class="flex items-center justify-between p-1.5 rounded-lg bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
-            <span class="flex items-center gap-2"><input type="checkbox" id="chkCompetitors" checked class="accent-amber-500" /> ผู้เช่าพาณิชย์ปัจจุบัน (24 ราย)</span>
-            <span class="text-[10px] text-amber-400 font-mono">Supply</span>
-          </label>
-          <label class="flex items-center justify-between p-1.5 rounded-lg bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
-            <span class="flex items-center gap-2"><input type="checkbox" id="chkVacantPins" checked class="accent-emerald-500" /> หมุดพื้นที่ว่างพร้อมเช่า (8 จุด)</span>
-            <span class="text-[10px] text-emerald-400 font-mono">Vacant</span>
-          </label>
-          <label class="flex items-center justify-between p-1.5 rounded-lg bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
-            <span class="flex items-center gap-2"><input type="checkbox" id="chkAux" checked class="accent-sky-500" /> ลานจอดรถ / สระว่ายน้ำ (14)</span>
-            <span class="text-[10px] text-slate-400 font-mono">Aux</span>
-          </label>
-          <label class="flex items-center justify-between p-1.5 rounded-lg bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
-            <span class="flex items-center gap-2"><input type="checkbox" id="chkMWIT" class="accent-purple-500" /> แสดงเขต รร.มหิดลวิทยานุสรณ์</span>
-            <span class="text-[10px] text-purple-400 font-mono">MWIT</span>
-          </label>
-        </div>
-      </div>
-
-      <!-- 3D Extrusion Scale -->
-      <div class="p-2.5 rounded-lg bg-slate-900/70 border border-slate-800">
-        <div class="flex justify-between text-[11px] mb-1">
-          <span class="text-slate-300"><i class="fa-solid fa-up-down text-sky-400 mr-1"></i>อัตราขยายความสูง 3D (LOD 1-2)</span>
-          <span id="valHeightScale" class="font-mono text-sky-300 font-semibold">1.2x</span>
-        </div>
-        <input id="sliderHeightScale" type="range" min="0.5" max="2.5" step="0.1" value="1.2" class="w-full" />
-      </div>
     </div>
   </aside>
 
-  <!-- RIGHT PANEL: ASSET, SPATIAL & FINANCIAL FEASIBILITY INSPECTOR -->
-  <aside id="right-panel" class="fixed top-16 right-2.5 bottom-10 w-[410px] max-w-[94vw] z-20 glass rounded-xl flex flex-col overflow-hidden transition-all duration-300">
-    <!-- Selected Target Summary Header -->
-    <div id="targetHeader" class="px-3.5 py-2.5 border-b border-slate-800 bg-gradient-to-r from-slate-900/95 via-slate-900/80 to-sky-950/50"></div>
+  <!-- =========================================================================
+       REDESIGNED RIGHT PANEL: ASSET & FEASIBILITY COMMAND INSPECTOR
+  ========================================================================= -->
+  <aside id="right-panel" class="fixed top-16 right-2.5 bottom-10 w-[430px] max-w-[94vw] z-20 glass-panel rounded-2xl flex flex-col overflow-hidden transition-all duration-300">
+    <!-- Selected Target Hero Header + Collapse Button -->
+    <div class="px-3.5 py-3 border-b border-slate-800/80 bg-gradient-to-br from-slate-900/95 via-slate-900/80 to-sky-950/50 flex items-start gap-2">
+      <div id="targetHeader" class="flex-1 min-w-0"></div>
+      <button id="btnCollapseRight" class="w-7 h-7 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white border border-slate-700/70 transition flex items-center justify-center text-[11px] shrink-0 mt-0.5" title="ซ่อนแผงขวา">
+        <i class="fa-solid fa-chevron-right"></i>
+      </button>
+    </div>
 
-    <!-- 4 Navigation Tabs -->
-    <div id="tabBar" class="grid grid-cols-4 border-b border-slate-800 bg-slate-950/70 text-[11px] font-semibold">
-      <button data-tab="asset" class="tab-btn active py-2 text-center transition hover:text-sky-300">
-        <i class="fa-solid fa-building block text-xs mb-0.5"></i>อาคาร/ห้อง
-      </button>
-      <button data-tab="spatial" class="tab-btn py-2 text-center text-slate-400 transition hover:text-sky-300">
-        <i class="fa-solid fa-bullseye block text-xs mb-0.5"></i>ทำเล & Mix
-      </button>
-      <button data-tab="financial" class="tab-btn py-2 text-center text-slate-400 transition hover:text-sky-300">
-        <i class="fa-solid fa-calculator block text-xs mb-0.5"></i>การเงิน
-      </button>
-      <button data-tab="api" class="tab-btn py-2 text-center text-slate-400 transition hover:text-sky-300">
-        <i class="fa-solid fa-code block text-xs mb-0.5"></i>API & TOR
-      </button>
+    <!-- Floating Segmented Pill Tab Bar -->
+    <div id="tabBar" class="px-3 py-2 border-b border-slate-800/80 bg-slate-950/60">
+      <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-900/90 border border-slate-800/90 text-[11px] font-semibold">
+        <button data-tab="asset" class="tab-btn active py-1.5 text-center flex flex-col items-center justify-center gap-0.5">
+          <i class="fa-solid fa-building text-xs"></i><span>อาคาร/ชั้น</span>
+        </button>
+        <button data-tab="spatial" class="tab-btn py-1.5 text-center flex flex-col items-center justify-center gap-0.5">
+          <i class="fa-solid fa-bullseye text-xs"></i><span>ทำเล & Mix</span>
+        </button>
+        <button data-tab="financial" class="tab-btn py-1.5 text-center flex flex-col items-center justify-center gap-0.5">
+          <i class="fa-solid fa-calculator text-xs"></i><span>การเงิน</span>
+        </button>
+        <button data-tab="api" class="tab-btn py-1.5 text-center flex flex-col items-center justify-center gap-0.5">
+          <i class="fa-solid fa-code text-xs"></i><span>API & TOR</span>
+        </button>
+      </div>
     </div>
 
     <!-- Tab Content Container -->
     <div class="flex-1 overflow-y-auto p-3.5 text-xs space-y-3.5">
 
-      <!-- TAB 1: ASSET & FLOOR/ROOM DATA -->
-      <div id="tab-asset" class="tab-pane space-y-3">
-        <div id="assetKpiGrid" class="grid grid-cols-3 gap-2"></div>
-
-        <!-- 3D Floor Isolation Controls (LOD 1-2 Stacked Floors) -->
-        <div class="p-3 rounded-xl bg-slate-900/75 border border-slate-800">
-          <div class="flex items-center justify-between mb-2">
-            <span class="font-semibold text-slate-200"><i class="fa-solid fa-layer-group text-sky-400 mr-1.5"></i>แยกดูชั้นอาคาร (3D Floor Slice)</span>
-            <span id="activeFloorLabel" class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">ทุกชั้น</span>
+      <!-- TAB 1: ASSET & 3D FLOOR SLICE -->
+      <div id="tab-asset" class="tab-pane space-y-3.5">
+        <!-- Hero 3D Architectural Floor Slice Control Deck -->
+        <div class="bento-card p-3 space-y-2.5 border-sky-500/25 bg-gradient-to-b from-sky-950/35 to-slate-900/75">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="font-bold text-slate-100 flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-md bg-sky-500/20 text-sky-400 flex items-center justify-center text-[10px]"><i class="fa-solid fa-layer-group"></i></span>
+              3D Floor Slice
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button id="btnToggleCutaway" class="text-[10px] px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 font-semibold transition" title="สลับระหว่างแสดงชั้นบนแบบโปร่งแสง X-Ray กับตัดชั้นบนออกทั้งหมด">
+                <i class="fa-solid fa-eye mr-0.5"></i>X-Ray ชั้นบน
+              </button>
+              <span id="activeFloorLabel" class="text-[10px] font-mono px-2 py-0.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30">ทุกชั้น</span>
+            </div>
           </div>
           <div id="floorButtons" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex items-center gap-3 pt-1.5 border-t border-slate-800/80 text-[10px] text-slate-400 flex-wrap">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-slate-300 inline-block"></span>แผ่นพื้น</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-emerald-400 inline-block"></span>ชั้นว่าง</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-amber-400 inline-block"></span>ชั้นโฟกัส</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-xs bg-sky-400/40 border border-sky-400 inline-block"></span>ชั้นบน X-Ray</span>
+          </div>
         </div>
 
+        <!-- Key Physical & Appraisal Bento KPIs -->
+        <div id="assetKpiGrid" class="grid grid-cols-3 gap-2"></div>
+
         <!-- Floor & Room Data Table (TOR 5.1.2) -->
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <h4 class="font-semibold text-slate-200"><i class="fa-solid fa-door-open text-emerald-400 mr-1.5"></i>ข้อมูลรายชั้นและรายห้อง (Floor & Room Data)</h4>
-            <span id="roomCountBadge" class="text-[10px] text-slate-400"></span>
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <h4 class="section-eyebrow text-slate-300"><i class="fa-solid fa-door-open text-emerald-400 mr-1.5"></i>ข้อมูลรายชั้นและรายห้อง</h4>
+            <span id="roomCountBadge" class="text-[10px] text-slate-400 font-mono"></span>
           </div>
-          <div class="rounded-lg border border-slate-800 overflow-hidden">
+          <div class="rounded-xl border border-slate-800/90 overflow-hidden bg-slate-950/60">
             <table class="w-full text-[11px]">
-              <thead class="bg-slate-900 text-slate-400 border-b border-slate-800">
+              <thead class="bg-slate-900/90 text-slate-400 border-b border-slate-800">
                 <tr>
-                  <th class="py-1.5 px-2 text-left">Room ID</th>
-                  <th class="py-1.5 px-1 text-center">ชั้น</th>
-                  <th class="py-1.5 px-1 text-right">ตร.ม.</th>
-                  <th class="py-1.5 px-2 text-left">การใช้ประโยชน์</th>
-                  <th class="py-1.5 px-2 text-center">สถานะ</th>
+                  <th class="py-2 px-2.5 text-left font-semibold">Room ID</th>
+                  <th class="py-2 px-1 text-center font-semibold">ชั้น</th>
+                  <th class="py-2 px-1 text-right font-semibold">ตร.ม.</th>
+                  <th class="py-2 px-2 text-left font-semibold">การใช้ประโยชน์</th>
+                  <th class="py-2 px-2 text-center font-semibold">สถานะ</th>
                 </tr>
               </thead>
-              <tbody id="roomTableBody" class="divide-y divide-slate-800/80 bg-slate-950/50"></tbody>
+              <tbody id="roomTableBody" class="divide-y divide-slate-800/70"></tbody>
             </table>
           </div>
         </div>
 
         <!-- Building Management & Tax (TOR 5.1.2.4) -->
-        <div id="bldgMgmtBox" class="p-3 rounded-xl bg-slate-900/60 border border-slate-800 space-y-1.5"></div>
+        <div id="bldgMgmtBox" class="bento-card p-3 space-y-2"></div>
       </div>
 
       <!-- TAB 2: SPATIAL & MARKET FEASIBILITY (SMART TENANT MIX) -->
-      <div id="tab-spatial" class="tab-pane hidden space-y-3">
+      <div id="tab-spatial" class="tab-pane hidden space-y-3.5">
         <!-- Catchment Radius Selector -->
-        <div class="p-3 rounded-xl bg-slate-900/75 border border-slate-800">
-          <div class="flex items-center justify-between mb-2">
-            <span class="font-semibold text-slate-200"><i class="fa-solid fa-circle-dot text-sky-400 mr-1.5"></i>รัศมีวิเคราะห์เชิงพื้นที่ (Catchment Buffer)</span>
+        <div class="bento-card p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-slate-200"><i class="fa-solid fa-circle-dot text-sky-400 mr-1.5"></i>รัศมีวิเคราะห์ (Catchment Buffer)</span>
             <span class="text-[10px] text-slate-400 font-mono">Geodesic Haversine</span>
           </div>
-          <div class="grid grid-cols-3 gap-1.5">
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-950/80 border border-slate-800">
             <button data-radius="150" class="radius-btn py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold transition">150 ม.</button>
             <button data-radius="250" class="radius-btn py-1.5 rounded-lg bg-sky-600 text-white border border-sky-400 font-semibold transition">250 ม. (มาตรฐาน)</button>
             <button data-radius="400" class="radius-btn py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold transition">400 ม.</button>
@@ -269,15 +427,15 @@
 
         <!-- Smart Tenant Mix Recommendations -->
         <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <h4 class="font-semibold text-slate-200"><i class="fa-solid fa-wand-magic-sparkles text-amber-400 mr-1.5"></i>Smart Tenant Mix (MCDA 40/35/25)</h4>
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="section-eyebrow text-slate-300"><i class="fa-solid fa-wand-magic-sparkles text-amber-400 mr-1.5"></i>Smart Tenant Mix (MCDA)</h4>
             <span class="text-[10px] text-sky-400">คลิกเลือกเพื่อจำลองการเงิน</span>
           </div>
           <div id="tenantMixList" class="space-y-2"></div>
         </div>
 
         <!-- Competitor Mix Donut Chart -->
-        <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800">
+        <div class="bento-card p-3">
           <h4 class="font-semibold text-slate-300 mb-2 text-[11px]"><i class="fa-solid fa-chart-pie text-amber-400 mr-1.5"></i>สัดส่วนคู่แข่งพาณิชย์ในรัศมีวิเคราะห์</h4>
           <div class="h-40 relative">
             <canvas id="competitorChart"></canvas>
@@ -285,73 +443,73 @@
         </div>
 
         <!-- Nearby OSM Buildings Table -->
-        <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800">
-          <h4 class="font-semibold text-slate-300 mb-2 text-[11px]"><i class="fa-solid fa-ruler-combined text-sky-400 mr-1.5"></i>อาคาร OSM จริงที่ป้อนอุปสงค์เข้าสู่สมการ (Distance Decay)</h4>
+        <div class="bento-card p-3">
+          <h4 class="font-semibold text-slate-300 mb-2 text-[11px]"><i class="fa-solid fa-ruler-combined text-sky-400 mr-1.5"></i>อาคาร OSM จริงที่ป้อนอุปสงค์ (Distance Decay)</h4>
           <div id="nearbyBuildingsList" class="space-y-1 max-h-40 overflow-y-auto text-[11px]"></div>
         </div>
       </div>
 
       <!-- TAB 3: FINANCIAL FEASIBILITY SIMULATOR -->
-      <div id="tab-financial" class="tab-pane hidden space-y-3">
+      <div id="tab-financial" class="tab-pane hidden space-y-3.5">
         <!-- Active Context Banner -->
-        <div id="finContextBox" class="p-2.5 rounded-xl bg-gradient-to-r from-sky-950/70 to-indigo-950/70 border border-sky-500/30 flex items-center justify-between gap-2"></div>
+        <div id="finContextBox" class="p-3 rounded-xl bg-gradient-to-r from-sky-950/80 to-indigo-950/70 border border-sky-500/30 flex items-center justify-between gap-2"></div>
 
-        <!-- Interactive Sliders -->
-        <div class="p-3 rounded-xl bg-slate-900/75 border border-slate-800 space-y-2.5">
+        <!-- Verdict Banner -->
+        <div id="finVerdictBanner" class="p-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between"></div>
+
+        <!-- Interactive Sliders Studio -->
+        <div class="bento-card p-3 space-y-3">
           <div>
             <div class="flex justify-between text-[11px] mb-1">
-              <span class="text-slate-300">พื้นที่เช่าเป้าหมาย (Area ตร.ม.)</span>
-              <span id="lblArea" class="font-mono font-bold text-white">45 ตร.ม.</span>
+              <span class="text-slate-300">พื้นที่เช่าเป้าหมาย (Area)</span>
+              <span id="lblArea" class="font-mono font-bold text-white px-1.5 py-0.5 rounded bg-slate-800">45 ตร.ม.</span>
             </div>
             <input id="slArea" type="range" min="15" max="200" step="5" value="45" class="w-full" />
           </div>
           <div>
             <div class="flex justify-between text-[11px] mb-1">
               <span class="text-slate-300">งบลงทุนปรับปรุง (CAPEX)</span>
-              <span id="lblCapex" class="font-mono font-bold text-amber-300">350,000 บาท</span>
+              <span id="lblCapex" class="font-mono font-bold text-amber-300 px-1.5 py-0.5 rounded bg-amber-500/10">350,000 บาท</span>
             </div>
             <input id="slCapex" type="range" min="50000" max="1500000" step="25000" value="350000" class="w-full" />
           </div>
           <div>
             <div class="flex justify-between text-[11px] mb-1">
-              <span class="text-slate-300">อัตราค่าเช่าเป้าหมาย (R บาท/ตร.ม./เดือน)</span>
-              <span id="lblRent" class="font-mono font-bold text-emerald-300">720 บาท/ตร.ม.</span>
+              <span class="text-slate-300">อัตราค่าเช่าเป้าหมาย (R)</span>
+              <span id="lblRent" class="font-mono font-bold text-emerald-300 px-1.5 py-0.5 rounded bg-emerald-500/10">720 บาท/ตร.ม.</span>
             </div>
             <input id="slRent" type="range" min="200" max="1500" step="10" value="720" class="w-full" />
-            <div id="recRentHint" class="text-[10px] text-sky-400 mt-0.5"></div>
+            <div id="recRentHint" class="text-[10px] text-sky-400 mt-1"></div>
           </div>
-          <div class="grid grid-cols-3 gap-2 pt-1">
+          <div class="grid grid-cols-3 gap-2.5 pt-2 border-t border-slate-800/80">
             <div>
               <div class="flex justify-between text-[10px] mb-1"><span class="text-slate-400">Occupancy</span><span id="lblOcc" class="font-mono text-white">90%</span></div>
               <input id="slOcc" type="range" min="50" max="100" step="5" value="90" class="w-full" />
             </div>
             <div>
-              <div class="flex justify-between text-[10px] mb-1"><span class="text-slate-400">สัญญา (ปี)</span><span id="lblTerm" class="font-mono text-white">3 ปี</span></div>
+              <div class="flex justify-between text-[10px] mb-1"><span class="text-slate-400">สัญญา</span><span id="lblTerm" class="font-mono text-white">3 ปี</span></div>
               <input id="slTerm" type="range" min="1" max="10" step="1" value="3" class="w-full" />
             </div>
             <div>
-              <div class="flex justify-between text-[10px] mb-1"><span class="text-slate-400">Discount r</span><span id="lblDisc" class="font-mono text-white">5%</span></div>
+              <div class="flex justify-between text-[10px] mb-1"><span class="text-slate-400">Discount</span><span id="lblDisc" class="font-mono text-white">5%</span></div>
               <input id="slDisc" type="range" min="2" max="10" step="0.5" value="5" class="w-full" />
             </div>
           </div>
         </div>
 
-        <!-- Verdict Banner -->
-        <div id="finVerdictBanner" class="p-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between"></div>
-
         <!-- 6 Financial KPI Cards -->
         <div id="finKpiGrid" class="grid grid-cols-3 gap-2"></div>
 
         <!-- Cash Flow & Break-even Chart -->
-        <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800">
-          <h4 class="font-semibold text-slate-300 mb-2 text-[11px]"><i class="fa-solid fa-chart-line text-emerald-400 mr-1.5"></i>กระแสเงินสดสะสม & จุดคุ้มทุน (Cumulative Cash Flow)</h4>
+        <div class="bento-card p-3">
+          <h4 class="font-semibold text-slate-300 mb-2 text-[11px]"><i class="fa-solid fa-chart-line text-emerald-400 mr-1.5"></i>กระแสเงินสดสะสม & จุดคุ้มทุน</h4>
           <div class="h-44 relative">
             <canvas id="cashflowChart"></canvas>
           </div>
         </div>
 
         <!-- 3-Scenario Sensitivity Matrix -->
-        <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800">
+        <div class="bento-card p-3">
           <h4 class="font-semibold text-slate-300 mb-2 text-[11px]"><i class="fa-solid fa-table-cells text-amber-400 mr-1.5"></i>Sensitivity Analysis (Occupancy & ค่าเช่า ±10%)</h4>
           <table class="w-full text-[11px]">
             <thead class="text-slate-400 border-b border-slate-800">
@@ -369,10 +527,10 @@
 
         <!-- Save Scenario Button & Saved List -->
         <div class="flex gap-2">
-          <button id="btnSaveScenario" class="flex-1 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold transition flex items-center justify-center gap-1.5">
+          <button id="btnSaveScenario" class="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold transition flex items-center justify-center gap-1.5 shadow-lg shadow-sky-900/30">
             <i class="fa-solid fa-bookmark"></i> บันทึก Scenario เปรียบเทียบ
           </button>
-          <button id="btnPrintFromFin" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">
+          <button id="btnPrintFromFin" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition shadow-lg shadow-emerald-900/30">
             <i class="fa-solid fa-print"></i>
           </button>
         </div>
@@ -380,16 +538,16 @@
       </div>
 
       <!-- TAB 4: TOR COMPLIANCE, DATA LAKE CDC & API -->
-      <div id="tab-api" class="tab-pane hidden space-y-3">
-        <div class="p-3 rounded-xl bg-slate-900/75 border border-slate-800 space-y-2">
+      <div id="tab-api" class="tab-pane hidden space-y-3.5">
+        <div class="bento-card p-3 space-y-2">
           <h4 class="font-semibold text-sky-300"><i class="fa-solid fa-shield-halved mr-1.5"></i>TOR 5.3–5.4 Technical Readiness</h4>
           <div class="grid grid-cols-2 gap-1.5 text-[11px]">
-            <div class="p-2 rounded bg-slate-950/70 border border-slate-800"><span class="text-emerald-400 font-bold">✓</span> On-Premise 4-Tier WebGIS</div>
-            <div class="p-2 rounded bg-slate-950/70 border border-slate-800"><span class="text-emerald-400 font-bold">✓</span> PostGIS + MinIO Storage</div>
-            <div class="p-2 rounded bg-slate-950/70 border border-slate-800"><span class="text-emerald-400 font-bold">✓</span> SSO (OIDC/SAML) + MFA</div>
-            <div class="p-2 rounded bg-slate-950/70 border border-slate-800"><span class="text-emerald-400 font-bold">✓</span> PDPA Consent + SIEM Log</div>
-            <div class="p-2 rounded bg-slate-950/70 border border-slate-800"><span class="text-emerald-400 font-bold">✓</span> ERP API + Data Lake CDC</div>
-            <div class="p-2 rounded bg-slate-950/70 border border-slate-800"><span class="text-emerald-400 font-bold">✓</span> Concurrent ≥ 1,000 Users</div>
+            <div class="p-2 rounded-lg bg-slate-950/70 border border-slate-800"><span class="text-emerald-400 font-bold">✓</span> On-Premise 4-Tier WebGIS</div>
+            <div class="p-2 rounded-lg bg-slate-950/70 border border-slate-800"><span class="text-emerald-400 font-bold">✓</span> PostGIS + MinIO Storage</div>
+            <div class="p-2 rounded-lg bg-slate-950/70 border border-slate-800"><span class="text-emerald-400 font-bold">✓</span> SSO (OIDC/SAML) + MFA</div>
+            <div class="p-2 rounded-lg bg-slate-950/70 border border-slate-800"><span class="text-emerald-400 font-bold">✓</span> PDPA Consent + SIEM Log</div>
+            <div class="p-2 rounded-lg bg-slate-950/70 border border-slate-800"><span class="text-emerald-400 font-bold">✓</span> ERP API + Data Lake CDC</div>
+            <div class="p-2 rounded-lg bg-slate-950/70 border border-slate-800"><span class="text-emerald-400 font-bold">✓</span> Concurrent ≥ 1,000 Users</div>
           </div>
         </div>
 
@@ -397,21 +555,21 @@
         <div>
           <div class="flex items-center justify-between mb-1.5">
             <div class="flex gap-1">
-              <button data-payload="feature" class="payload-btn px-2 py-1 rounded bg-sky-600 text-white text-[10px] font-semibold">GIS → Econ Payload</button>
-              <button data-payload="cdc" class="payload-btn px-2 py-1 rounded bg-slate-800 text-slate-300 text-[10px] font-semibold">Data Lake CDC</button>
-              <button data-payload="erp" class="payload-btn px-2 py-1 rounded bg-slate-800 text-slate-300 text-[10px] font-semibold">ERP API</button>
+              <button data-payload="feature" class="payload-btn px-2 py-1 rounded-lg bg-sky-600 text-white text-[10px] font-semibold">GIS → Econ Payload</button>
+              <button data-payload="cdc" class="payload-btn px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[10px] font-semibold">Data Lake CDC</button>
+              <button data-payload="erp" class="payload-btn px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[10px] font-semibold">ERP API</button>
             </div>
             <button id="btnCopyJson" class="text-[10px] text-sky-400 hover:text-sky-300"><i class="fa-regular fa-copy mr-0.5"></i>คัดลอก</button>
           </div>
-          <pre id="jsonViewer" class="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-[10px] font-mono text-emerald-300 overflow-x-auto max-h-72 leading-relaxed"></pre>
+          <pre id="jsonViewer" class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[10px] font-mono text-emerald-300 overflow-x-auto max-h-72 leading-relaxed"></pre>
         </div>
 
         <!-- Data Downloads -->
         <div class="grid grid-cols-2 gap-2">
-          <button id="btnDownloadGeoJSON" class="py-2 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold flex items-center justify-center gap-1.5 transition">
+          <button id="btnDownloadGeoJSON" class="py-2.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold flex items-center justify-center gap-1.5 transition">
             <i class="fa-solid fa-download text-sky-400"></i> Export GeoJSON
           </button>
-          <button id="btnDownloadCSV" class="py-2 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold flex items-center justify-center gap-1.5 transition">
+          <button id="btnDownloadCSV" class="py-2.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold flex items-center justify-center gap-1.5 transition">
             <i class="fa-solid fa-file-csv text-emerald-400"></i> Export CSV
           </button>
         </div>
