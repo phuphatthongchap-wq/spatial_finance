@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MU Space & Asset Intelligence — Salaya WebGIS 2D/3D & Feasibility Platform (QGIS/OSM Real Data)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Sarabun & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- MapLibre GL JS v4.7.1 (Zero API Key WebGL 2D/3D WebGIS) -->
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Modular WebGIS Stylesheet -->
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+<body class="relative">
+
+  <!-- FULLSCREEN WEBGIS CANVAS -->
+  <div id="map"></div>
+
+  <!-- TOP EXECUTIVE TOOLBAR -->
+  <header class="fixed top-2.5 left-2.5 right-2.5 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Brand -->
+    <div class="glass rounded-xl px-3.5 py-2 flex items-center gap-3 pointer-events-auto">
+      <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-600 via-sky-500 to-teal-500 flex items-center justify-center shadow-lg border border-sky-300/30 shrink-0">
+        <i class="fa-solid fa-layer-group text-white text-base"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-sm font-bold text-white tracking-tight">MU Space & Asset Intelligence</h1>
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">QGIS/OSM Real Polygons</span>
+          <span class="hidden sm:inline text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">On-Premise 4-Tier</span>
+        </div>
+        <p class="text-[11px] text-slate-400">
+          กลุ่มพื้นที่ศาลายา (<span id="hdr-bldg-count" class="text-sky-300 font-semibold">115</span> อาคารจริง + <span class="text-emerald-300 font-semibold">8</span> พื้นที่เช่าว่าง + แปลนอ้างอิง 1–66)
+        </p>
+      </div>
+    </div>
+
+    <!-- Center Camera & View Mode Controls -->
+    <div class="glass rounded-xl px-2 py-1.5 flex items-center gap-1 pointer-events-auto flex-wrap">
+      <button id="btnMode2D" class="view-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition flex items-center gap-1.5">
+        <i class="fa-solid fa-map text-sky-400"></i> 2D GIS
+      </button>
+      <button id="btnMode3D" class="view-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white shadow transition flex items-center gap-1.5">
+        <i class="fa-solid fa-cubes"></i> 3D LOD 1-2
+      </button>
+      <button id="btnModePlanOrient" class="view-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition flex items-center gap-1.5" title="หมุนแผนที่ให้ตรงกับทิศแปลนพื้นที่ศาลายา (ทิศเหนืออยู่ขวา ถ.พุทธมณฑลสาย 4 อยู่ล่าง)">
+        <i class="fa-solid fa-compass text-amber-400"></i> ทิศแปลนศาลายา
+      </button>
+
+      <div class="h-5 w-px bg-slate-700 mx-1"></div>
+
+      <!-- Basemap Switcher -->
+      <select id="selectBasemap" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-sky-500">
+        <option value="dark">🌙 Dark GIS (Carto)</option>
+        <option value="light">☀️ Light GIS (Proposal)</option>
+        <option value="satellite">🛰️ Satellite (Esri)</option>
+        <option value="offline">📐 Clean Vector (Offline)</option>
+      </select>
+    </div>
+
+    <!-- Right Utilities & Role -->
+    <div class="glass rounded-xl px-2.5 py-1.5 flex items-center gap-1.5 pointer-events-auto flex-wrap">
+      <button id="btnOpenPlanRef" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 text-xs font-semibold transition flex items-center gap-1.5" title="เปิดเทียบแปลนพื้นที่ศาลายาฉบับทางการ (เลขอาคาร 1–69)">
+        <i class="fa-solid fa-map-location-dot"></i> <span class="hidden md:inline">แปลนที่ตั้ง</span>
+      </button>
+      <label class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium cursor-pointer transition flex items-center gap-1.5" title="อัปโหลดไฟล์ GeoJSON จาก QGIS เพิ่มเติม">
+        <i class="fa-solid fa-file-import text-sky-400"></i> <span class="hidden xl:inline">+GeoJSON</span>
+        <input type="file" id="inputGeoJSONUpload" accept=".geojson,.json" class="hidden" />
+      </label>
+      <select id="selectRole" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-sky-300 font-semibold focus:outline-none focus:border-sky-500" title="Role-Based Access Control (TOR 5.3.6)">
+        <option value="Executive">👔 Executive (ผู้บริหาร)</option>
+        <option value="Monitor">📊 Monitor (วิเคราะห์)</option>
+        <option value="Operator">🛠️ Operator (กรอกข้อมูล)</option>
+        <option value="EndUser">🌐 End User (ผู้สนใจเช่า)</option>
+        <option value="Admin">🔐 Admin (ผู้ดูแลระบบ)</option>
+      </select>
+      <button id="btnOpenReport" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow transition flex items-center gap-1.5">
+        <i class="fa-solid fa-file-export"></i> <span class="hidden sm:inline">Export</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- LEFT PANEL: GIS LAYERS, SEARCH & VACANT SPACES -->
+  <aside id="left-panel" class="fixed top-16 left-2.5 bottom-10 w-72 z-20 glass rounded-xl flex flex-col overflow-hidden transition-all duration-300">
+    <div class="px-3 py-2.5 border-b border-slate-800 flex items-center justify-between bg-slate-900/60">
+      <span class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+        <i class="fa-solid fa-sliders text-sky-400"></i> ควบคุมชั้นข้อมูล WebGIS
+      </span>
+      <button id="btnResetCamera" class="text-[11px] text-sky-400 hover:text-sky-300">
+        <i class="fa-solid fa-crosshairs mr-0.5"></i> รีเซ็ตมุมมอง
+      </button>
+    </div>
+
+    <div class="p-3 space-y-3.5 overflow-y-auto flex-1 text-xs">
+      <!-- Search OSM Buildings -->
+      <div>
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-2.5 text-slate-500 text-[11px]"></i>
+          <input id="inputSearch" type="text" placeholder="ค้นหาอาคาร / เลขแปลน เช่น MLC, #9, วิศวะ..."
+            class="w-full bg-slate-900/90 border border-slate-700 rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+        </div>
+        <div id="searchDropdown" class="mt-1 max-h-40 overflow-y-auto space-y-1 hidden"></div>
+      </div>
+
+      <!-- Thematic Color Mode -->
+      <div>
+        <label class="block text-[11px] font-semibold text-slate-300 mb-1">
+          <i class="fa-solid fa-palette text-sky-400 mr-1"></i>โหมดสีแผนที่ (Thematic GIS)
+        </label>
+        <select id="selectTheme" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+          <option value="CATEGORY">🏢 ประเภทการใช้ประโยชน์อาคาร (TOR 5.1.2)</option>
+          <option value="VACANCY">🟢 สถานะพื้นที่เช่าพาณิชย์ & ห้องว่าง</option>
+          <option value="DEMAND">🔥 ความหนาแน่นความจุคน (Demand Proxy)</option>
+          <option value="ROI">💰 ศักยภาพผลตอบแทนลงทุน (Est. ROI %)</option>
+        </select>
+        <div id="themeLegend" class="mt-2 p-2 rounded-lg bg-slate-900/70 border border-slate-800 grid grid-cols-2 gap-1 text-[10px]"></div>
+      </div>
+
+      <!-- Featured Vacant Commercial Spaces -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-semibold text-emerald-300">
+            <i class="fa-solid fa-store mr-1"></i>พื้นที่พาณิชย์ว่าง (คลิกวิเคราะห์)
+          </span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono">8 ห้องว่าง</span>
+        </div>
+        <div id="vacantList" class="space-y-1.5 max-h-52 overflow-y-auto pr-0.5"></div>
+      </div>
+
+      <!-- GIS Layer Toggles -->
+      <div>
+        <label class="block text-[11px] font-semibold text-slate-300 mb-1.5">
+          <i class="fa-solid fa-layer-group text-sky-400 mr-1"></i>ชั้นข้อมูลแผนที่ (GIS Layers)
+        </label>
+        <div class="space-y-1.5 text-[11px]">
+          <label class="flex items-center justify-between p-1.5 rounded-lg bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
+            <span class="flex items-center gap-2"><input type="checkbox" id="chkBuildings" checked class="accent-sky-500" /> อาคาร OSM จริง (115 อาคาร)</span>
+            <span class="text-[10px] text-slate-500 font-mono">Polygon</span>
+          </label>
+          <label class="flex items-center justify-between p-1.5 rounded-lg bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
+            <span class="flex items-center gap-2"><input type="checkbox" id="chkLabels" checked class="accent-sky-500" /> เลขแปลน (#1–#66) & ประตู 1–6</span>
+            <span class="text-[10px] text-amber-400 font-mono">Plan</span>
+          </label>
+          <label class="flex items-center justify-between p-1.5 rounded-lg bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
+            <span class="flex items-center gap-2"><input type="checkbox" id="chkCatchment" checked class="accent-sky-500" /> วงรัศมี Catchment & เส้นอุปสงค์</span>
+            <span class="text-[10px] text-sky-400 font-mono">Buffer</span>
+          </label>
+          <label class="flex items-center justify-between p-1.5 rounded-lg bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
+            <span class="flex items-center gap-2"><input type="checkbox" id="chkCompetitors" checked class="accent-amber-500" /> ผู้เช่าพาณิชย์ปัจจุบัน (24 ราย)</span>
+            <span class="text-[10px] text-amber-400 font-mono">Supply</span>
+          </label>
+          <label class="flex items-center justify-between p-1.5 rounded-lg bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
+            <span class="flex items-center gap-2"><input type="checkbox" id="chkVacantPins" checked class="accent-emerald-500" /> หมุดพื้นที่ว่างพร้อมเช่า (8 จุด)</span>
+            <span class="text-[10px] text-emerald-400 font-mono">Vacant</span>
+          </label>
+          <label class="flex items-center justify-between p-1.5 rounded-lg bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
+            <span class="flex items-center gap-2"><input type="checkbox" id="chkAux" checked class="accent-sky-500" /> ลานจอดรถ / สระว่ายน้ำ (14)</span>
+            <span class="text-[10px] text-slate-400 font-mono">Aux</span>
+          </label>
+          <label class="flex items-center justify-between p-1.5 rounded-lg bg-slate-900/60 border border-slate-800 cursor-pointer hover:border-slate-700">
+            <span class="flex items-center gap-2"><input type="checkbox" id="chkMWIT" class="accent-purple-500" /> แสดงเขต รร.มหิดลวิทยานุสรณ์</span>
+            <span class="text-[10px] text-purple-400 font-mono">MWIT</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 3D Extrusion Scale -->
+      <div class="p-2.5 rounded-lg bg-slate-900/70 border border-slate-800">
+        <div class="flex justify-between text-[11px] mb-1">
+          <span class="text-slate-300"><i class="fa-solid fa-up-down text-sky-400 mr-1"></i>อัตราขยายความสูง 3D (LOD 1-2)</span>
+          <span id="valHeightScale" class="font-mono text-sky-300 font-semibold">1.2x</span>
+        </div>
+        <input id="sliderHeightScale" type="range" min="0.5" max="2.5" step="0.1" value="1.2" class="w-full" />
+      </div>
+    </div>
+  </aside>
+
+  <!-- RIGHT PANEL: ASSET, SPATIAL & FINANCIAL FEASIBILITY INSPECTOR -->
+  <aside id="right-panel" class="fixed top-16 right-2.5 bottom-10 w-[410px] max-w-[94vw] z-20 glass rounded-xl flex flex-col overflow-hidden transition-all duration-300">
+    <!-- Selected Target Summary Header -->
+    <div id="targetHeader" class="px-3.5 py-2.5 border-b border-slate-800 bg-gradient-to-r from-slate-900/95 via-slate-900/80 to-sky-950/50"></div>
+
+    <!-- 4 Navigation Tabs -->
+    <div id="tabBar" class="grid grid-cols-4 border-b border-slate-800 bg-slate-950/70 text-[11px] font-semibold">
+      <button data-tab="asset" class="tab-btn active py-2 text-center transition hover:text-sky-300">
+        <i class="fa-solid fa-building block text-xs mb-0.5"></i>อาคาร/ห้อง
+      </button>
+      <button data-tab="spatial" class="tab-btn py-2 text-center text-slate-400 transition hover:text-sky-300">
+        <i class="fa-solid fa-bullseye block text-xs mb-0.5"></i>ทำเล & Mix
+      </button>
+      <button data-tab="financial" class="tab-btn py-2 text-center text-slate-400 transition hover:text-sky-300">
+        <i class="fa-solid fa-calculator block text-xs mb-0.5"></i>การเงิน
+      </button>
+      <button data-tab="api" class="tab-btn py-2 text-center text-slate-400 transition hover:text-sky-300">
+        <i class="fa-solid fa-code block text-xs mb-0.5"></i>API & TOR
+      </button>
+    </div>
+
+    <!-- Tab Content Container -->
+    <div class="flex-1 overflow-y-auto p-3.5 text-xs space-y-3.5">
+
+      <!-- TAB 1: ASSET & FLOOR/ROOM DATA -->
+      <div id="tab-asset" class="tab-pane space-y-3">
+        <div id="assetKpiGrid" class="grid grid-cols-3 gap-2"></div>
+
+        <!-- 3D Floor Isolation Controls (LOD 1-2 Stacked Floors) -->
+        <div class="p-3 rounded-xl bg-slate-900/75 border border-slate-800">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-semibold text-slate-200"><i class="fa-solid fa-layer-group text-sky-400 mr-1.5"></i>แยกดูชั้นอาคาร (3D Floor Slice)</span>
+            <span id="activeFloorLabel" class="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">ทุกชั้น</span>
+          </div>
+          <div id="floorButtons" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Floor & Room Data Table (TOR 5.1.2) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <h4 class="font-semibold text-slate-200"><i class="fa-solid fa-door-open text-emerald-400 mr-1.5"></i>ข้อมูลรายชั้นและรายห้อง (Floor & Room Data)</h4>
+            <span id="roomCountBadge" class="text-[10px] text-slate-400"></span>
+          </div>
+          <div class="rounded-lg border border-slate-800 overflow-hidden">
+            <table class="w-full text-[11px]">
+              <thead class="bg-slate-900 text-slate-400 border-b border-slate-800">
+                <tr>
+                  <th class="py-1.5 px-2 text-left">Room ID</th>
+                  <th class="py-1.5 px-1 text-center">ชั้น</th>
+                  <th class="py-1.5 px-1 text-right">ตร.ม.</th>
+                  <th class="py-1.5 px-2 text-left">การใช้ประโยชน์</th>
+                  <th class="py-1.5 px-2 text-center">สถานะ</th>
+                </tr>
+              </thead>
+              <tbody id="roomTableBody" class="divide-y divide-slate-800/80 bg-slate-950/50"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Building Management & Tax (TOR 5.1.2.4) -->
+        <div id="bldgMgmtBox" class="p-3 rounded-xl bg-slate-900/60 border border-slate-800 space-y-1.5"></div>
+      </div>
+
+      <!-- TAB 2: SPATIAL & MARKET FEASIBILITY (SMART TENANT MIX) -->
+      <div id="tab-spatial" class="tab-pane hidden space-y-3">
+        <!-- Catchment Radius Selector -->
+        <div class="p-3 rounded-xl bg-slate-900/75 border border-slate-800">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-semibold text-slate-200"><i class="fa-solid fa-circle-dot text-sky-400 mr-1.5"></i>รัศมีวิเคราะห์เชิงพื้นที่ (Catchment Buffer)</span>
+            <span class="text-[10px] text-slate-400 font-mono">Geodesic Haversine</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button data-radius="150" class="radius-btn py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold transition">150 ม.</button>
+            <button data-radius="250" class="radius-btn py-1.5 rounded-lg bg-sky-600 text-white border border-sky-400 font-semibold transition">250 ม. (มาตรฐาน)</button>
+            <button data-radius="400" class="radius-btn py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold transition">400 ม.</button>
+          </div>
+        </div>
+
+        <!-- Spatial KPIs -->
+        <div id="spatialKpiGrid" class="grid grid-cols-2 gap-2"></div>
+
+        <!-- Smart Tenant Mix Recommendations -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <h4 class="font-semibold text-slate-200"><i class="fa-solid fa-wand-magic-sparkles text-amber-400 mr-1.5"></i>Smart Tenant Mix (MCDA 40/35/25)</h4>
+            <span class="text-[10px] text-sky-400">คลิกเลือกเพื่อจำลองการเงิน</span>
+          </div>
+          <div id="tenantMixList" class="space-y-2"></div>
+        </div>
+
+        <!-- Competitor Mix Donut Chart -->
+        <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800">
+          <h4 class="font-semibold text-slate-300 mb-2 text-[11px]"><i class="fa-solid fa-chart-pie text-amber-400 mr-1.5"></i>สัดส่วนคู่แข่งพาณิชย์ในรัศมีวิเคราะห์</h4>
+          <div class="h-40 relative">
+            <canvas id="competitorChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Nearby OSM Buildings Table -->
+        <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800">
+          <h4 class="font-semibold text-slate-300 mb-2 text-[11px]"><i class="fa-solid fa-ruler-combined text-sky-400 mr-1.5"></i>อาคาร OSM จริงที่ป้อนอุปสงค์เข้าสู่สมการ (Distance Decay)</h4>
+          <div id="nearbyBuildingsList" class="space-y-1 max-h-40 overflow-y-auto text-[11px]"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: FINANCIAL FEASIBILITY SIMULATOR -->
+      <div id="tab-financial" class="tab-pane hidden space-y-3">
+        <!-- Active Context Banner -->
+        <div id="finContextBox" class="p-2.5 rounded-xl bg-gradient-to-r from-sky-950/70 to-indigo-950/70 border border-sky-500/30 flex items-center justify-between gap-2"></div>
+
+        <!-- Interactive Sliders -->
+        <div class="p-3 rounded-xl bg-slate-900/75 border border-slate-800 space-y-2.5">
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-300">พื้นที่เช่าเป้าหมาย (Area ตร.ม.)</span>
+              <span id="lblArea" class="font-mono font-bold text-white">45 ตร.ม.</span>
+            </div>
+            <input id="slArea" type="range" min="15" max="200" step="5" value="45" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-300">งบลงทุนปรับปรุง (CAPEX)</span>
+              <span id="lblCapex" class="font-mono font-bold text-amber-300">350,000 บาท</span>
+            </div>
+            <input id="slCapex" type="range" min="50000" max="1500000" step="25000" value="350000" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-300">อัตราค่าเช่าเป้าหมาย (R บาท/ตร.ม./เดือน)</span>
+              <span id="lblRent" class="font-mono font-bold text-emerald-300">720 บาท/ตร.ม.</span>
+            </div>
+            <input id="slRent" type="range" min="200" max="1500" step="10" value="720" class="w-full" />
+            <div id="recRentHint" class="text-[10px] text-sky-400 mt-0.5"></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <div>
+              <div class="flex justify-between text-[10px] mb-1"><span class="text-slate-400">Occupancy</span><span id="lblOcc" class="font-mono text-white">90%</span></div>
+              <input id="slOcc" type="range" min="50" max="100" step="5" value="90" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] mb-1"><span class="text-slate-400">สัญญา (ปี)</span><span id="lblTerm" class="font-mono text-white">3 ปี</span></div>
+              <input id="slTerm" type="range" min="1" max="10" step="1" value="3" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] mb-1"><span class="text-slate-400">Discount r</span><span id="lblDisc" class="font-mono text-white">5%</span></div>
+              <input id="slDisc" type="range" min="2" max="10" step="0.5" value="5" class="w-full" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Verdict Banner -->
+        <div id="finVerdictBanner" class="p-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between"></div>
+
+        <!-- 6 Financial KPI Cards -->
+        <div id="finKpiGrid" class="grid grid-cols-3 gap-2"></div>
+
+        <!-- Cash Flow & Break-even Chart -->
+        <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800">
+          <h4 class="font-semibold text-slate-300 mb-2 text-[11px]"><i class="fa-solid fa-chart-line text-emerald-400 mr-1.5"></i>กระแสเงินสดสะสม & จุดคุ้มทุน (Cumulative Cash Flow)</h4>
+          <div class="h-44 relative">
+            <canvas id="cashflowChart"></canvas>
+          </div>
+        </div>
+
+        <!-- 3-Scenario Sensitivity Matrix -->
+        <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800">
+          <h4 class="font-semibold text-slate-300 mb-2 text-[11px]"><i class="fa-solid fa-table-cells text-amber-400 mr-1.5"></i>Sensitivity Analysis (Occupancy & ค่าเช่า ±10%)</h4>
+          <table class="w-full text-[11px]">
+            <thead class="text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="py-1 text-left">กรณีจำลอง</th>
+                <th class="py-1 text-right">NOI/ปี</th>
+                <th class="py-1 text-right">Payback</th>
+                <th class="py-1 text-right">ROI</th>
+                <th class="py-1 text-right">NPV</th>
+              </tr>
+            </thead>
+            <tbody id="sensitivityBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+
+        <!-- Save Scenario Button & Saved List -->
+        <div class="flex gap-2">
+          <button id="btnSaveScenario" class="flex-1 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-bookmark"></i> บันทึก Scenario เปรียบเทียบ
+          </button>
+          <button id="btnPrintFromFin" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">
+            <i class="fa-solid fa-print"></i>
+          </button>
+        </div>
+        <div id="savedScenariosBox" class="space-y-1.5"></div>
+      </div>
+
+      <!-- TAB 4: TOR COMPLIANCE, DATA LAKE CDC & API -->
+      <div id="tab-api" class="tab-pane hidden space-y-3">
+        <div class="p-3 rounded-xl bg-slate-900/75 border border-slate-800 space-y-2">
+          <h4 class="font-semibold text-sky-300"><i class="fa-solid fa-shield-halved mr-1.5"></i>TOR 5.3–5.4 Technical Readiness</h4>
+          <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+            <div class="p-2 rounded bg-slate-950/70 border border-slate-800"><span class="text-emerald-400 font-bold">✓</span> On-Premise 4-Tier WebGIS</div>
+            <div class="p-2 rounded bg-slate-950/70 border border-slate-800"><span class="text-emerald-400 font-bold">✓</span> PostGIS + MinIO Storage</div>
+            <div class="p-2 rounded bg-slate-950/70 border border-slate-800"><span class="text-emerald-400 font-bold">✓</span> SSO (OIDC/SAML) + MFA</div>
+            <div class="p-2 rounded bg-slate-950/70 border border-slate-800"><span class="text-emerald-400 font-bold">✓</span> PDPA Consent + SIEM Log</div>
+            <div class="p-2 rounded bg-slate-950/70 border border-slate-800"><span class="text-emerald-400 font-bold">✓</span> ERP API + Data Lake CDC</div>
+            <div class="p-2 rounded bg-slate-950/70 border border-slate-800"><span class="text-emerald-400 font-bold">✓</span> Concurrent ≥ 1,000 Users</div>
+          </div>
+        </div>
+
+        <!-- Payload Selector -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <div class="flex gap-1">
+              <button data-payload="feature" class="payload-btn px-2 py-1 rounded bg-sky-600 text-white text-[10px] font-semibold">GIS → Econ Payload</button>
+              <button data-payload="cdc" class="payload-btn px-2 py-1 rounded bg-slate-800 text-slate-300 text-[10px] font-semibold">Data Lake CDC</button>
+              <button data-payload="erp" class="payload-btn px-2 py-1 rounded bg-slate-800 text-slate-300 text-[10px] font-semibold">ERP API</button>
+            </div>
+            <button id="btnCopyJson" class="text-[10px] text-sky-400 hover:text-sky-300"><i class="fa-regular fa-copy mr-0.5"></i>คัดลอก</button>
+          </div>
+          <pre id="jsonViewer" class="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-[10px] font-mono text-emerald-300 overflow-x-auto max-h-72 leading-relaxed"></pre>
+        </div>
+
+        <!-- Data Downloads -->
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnDownloadGeoJSON" class="py-2 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-download text-sky-400"></i> Export GeoJSON
+          </button>
+          <button id="btnDownloadCSV" class="py-2 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold flex items-center justify-center gap-1.5 transition">
+            <i class="fa-solid fa-file-csv text-emerald-400"></i> Export CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- PUBLIC END USER MODE VIEW (Shown when RBAC = EndUser) -->
+      <div id="publicEndUserView" class="hidden space-y-3">
+        <div class="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/40">
+          <div class="flex items-center gap-2 text-emerald-300 font-bold mb-1">
+            <i class="fa-solid fa-globe"></i> Public View — ค้นหาพื้นที่พาณิชย์ว่างให้เช่า ม.มหิดล ศาลายา
+          </div>
+          <p class="text-[11px] text-slate-300">บุคคลภายนอกสามารถดูรายละเอียดพื้นที่ว่าง ขนาดพื้นที่ อัตราค่าเช่าอ้างอิง และทำเลที่ตั้งบนแผนที่ (ซ่อนข้อมูลการเงินภายในและข้อมูลส่วนบุคคลตามสิทธิ์ End User — TOR 5.3.6)</p>
+        </div>
+        <div id="publicVacancyCards" class="space-y-2.5"></div>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- BOTTOM TELEMETRY STATUS BAR -->
+  <footer id="bottom-status" class="fixed bottom-1.5 left-2.5 right-2.5 z-20 flex items-center justify-between px-3 py-1 rounded-lg glass text-[10px] text-slate-400 pointer-events-none">
+    <div class="flex items-center gap-3 pointer-events-auto">
+      <span><i class="fa-solid fa-database text-sky-400 mr-1"></i>Source: <b class="text-slate-200">mu_salaya_buildings.geojson (QGIS/OSM)</b></span>
+      <span class="hidden sm:inline">|</span>
+      <span id="cursorCoord" class="hidden sm:inline font-mono text-sky-300">13.7941° N, 100.3212° E</span>
+      <span class="hidden md:inline">|</span>
+      <span id="perfBadge" class="hidden md:inline text-emerald-400"><i class="fa-solid fa-bolt mr-0.5"></i>Loading GIS...</span>
+    </div>
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <button id="btnToggleLeft" class="lg:hidden px-2 py-0.5 rounded bg-slate-800 text-sky-300">ชั้นข้อมูล</button>
+      <button id="btnToggleRight" class="lg:hidden px-2 py-0.5 rounded bg-slate-800 text-amber-300">วิเคราะห์</button>
+      <span class="hidden sm:inline text-slate-500">CRS: EPSG:4326 (Display) / UTM 47N (Area & Buffer)</span>
+    </div>
+  </footer>
+
+  <!-- OFFICIAL CAMPUS PLAN REFERENCE MODAL -->
+  <div id="planModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-amber-400/40">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-900/90">
+        <div>
+          <h3 class="text-sm font-bold text-white"><i class="fa-solid fa-map text-amber-400 mr-2"></i>แปลนที่ตั้งมหาวิทยาลัยมหิดล วิทยาเขตศาลายา (อ้างอิงเลขอาคาร #1–#69)</h3>
+          <p class="text-[11px] text-slate-400">หมายเหตุ: บนแปลนฉบับทางการ ทิศเหนือชี้ไปทางขวา (ถนนพุทธมณฑลสาย 4 อยู่ด้านล่าง) — กดปุ่ม "ทิศแปลนศาลายา" บนแถบเมนูเพื่อหมุน WebGIS ให้ตรงกัน</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnSyncPlanOrient" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold">หมุน WebGIS ตามแปลนนี้</button>
+          <button id="btnClosePlanModal" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+      <div class="p-3 overflow-auto bg-slate-950 flex justify-center">
+        <img id="officialPlanImg" alt="แปลนพื้นที่มหาวิทยาลัยมหิดล ศาลายา" class="max-w-full h-auto rounded-lg border border-slate-800 shadow-2xl" />
+      </div>
+    </div>
+  </div>
+
+  <!-- PDPA CONSENT MODAL (TOR 5.3.8 — Triggered for End User Public View) -->
+  <div id="pdpaModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-md w-full p-5 border border-emerald-500/40 space-y-3">
+      <div class="flex items-center gap-2.5 text-emerald-400">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center"><i class="fa-solid fa-user-shield text-lg"></i></div>
+        <div>
+          <h3 class="text-sm font-bold text-white">การแจ้งและขอความยินยอม PDPA</h3>
+          <p class="text-[11px] text-slate-400">MU Consent Management Integration (TOR 5.3.8)</p>
+        </div>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        ศูนย์บริหารสินทรัพย์ มหาวิทยาลัยมหิดล มีความจำเป็นต้องจัดเก็บข้อมูลการใช้งาน (Audit Logs) และข้อมูลติดต่อกรณีท่านยื่นความประสงค์ขอเช่าพื้นที่พาณิชย์ ตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562
+      </p>
+      <label class="flex items-start gap-2 text-xs text-slate-200 p-2.5 rounded-lg bg-slate-900/80 border border-slate-800 cursor-pointer">
+        <input type="checkbox" id="chkPdpaAgree" checked class="mt-0.5 accent-emerald-500" />
+        <span>ข้าพเจ้ายินยอมให้เก็บรวบรวม ใช้ และเปิดเผยข้อมูลเพื่อการสืบค้นและติดต่อเช่าพื้นที่พาณิชย์ของมหาวิทยาลัยมหิดล</span>
+      </label>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="btnPdpaDecline" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs">กลับโหมด Executive</button>
+        <button id="btnPdpaAccept" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">ยินยอมและเข้าดูพื้นที่ว่าง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXECUTIVE FEASIBILITY REPORT MODAL -->
+  <div id="reportModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="reportCard" class="glass rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-sky-400/40">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-900/90">
+        <div>
+          <h3 class="text-sm font-bold text-white"><i class="fa-solid fa-file-contract text-sky-400 mr-2"></i>Executive Spatial & Financial Feasibility Summary</h3>
+          <p class="text-[11px] text-slate-400">รายงานสรุปเพื่อประกอบการตัดสินใจ ศูนย์บริหารสินทรัพย์ มหาวิทยาลัยมหิดล (ศาลายา)</p>
+        </div>
+        <button id="btnCloseReport" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 print:hidden"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="reportBody" class="p-5 overflow-y-auto space-y-4 text-xs"></div>
+      <div class="px-5 py-3 border-t border-slate-800 bg-slate-950/90 flex justify-end gap-2 print:hidden">
+        <button id="btnReportCSV" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs"><i class="fa-solid fa-file-csv text-emerald-400 mr-1.5"></i>ดาวน์โหลด CSV</button>
+        <button onclick="window.print()" class="px-4 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs"><i class="fa-solid fa-print mr-1.5"></i>พิมพ์ / บันทึก PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODULAR WEBGIS APPLICATION ENTRYPOINT -->
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
