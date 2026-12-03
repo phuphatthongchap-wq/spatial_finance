@@ -1,8 +1,3 @@
-# MU Space & Asset Intelligence — Salaya WebGIS
-
-ระบบ WebGIS 2D/3D และวิเคราะห์ความเป็นไปได้เชิงพื้นที่–การเงิน (Spatial & Financial Feasibility Platform) สำหรับมหาวิทยาลัยมหิดล วิทยาเขตศาลายา โดยแยกโครงสร้างไฟล์ตามหลักสถาปัตยกรรม WebGIS (Zero-Build ES Modules) พร้อมอัปโหลดขึ้น **Vercel** ได้ทันที
-
-## โครงสร้างโฟลเดอร์ (WebGIS Architecture)
 
 ```text
 MU_webGIS/
@@ -40,22 +35,3 @@ MU_webGIS/
     └── utils/
         └── exporter.js                 # ส่งออก CSV / GeoJSON และนำเข้าไฟล์ QGIS GeoJSON
 ```
-
-## วิธี Deploy ขึ้น Vercel
-
-1. **ผ่าน GitHub + Vercel (แนะนำ)**
-   - Push โฟลเดอร์ `MU_webGIS` ขึ้น GitHub Repository
-   - เข้า [vercel.com](https://vercel.com) → **Add New Project** → เลือก Repository
-   - ตั้งค่า **Root Directory** เป็น `MU_webGIS` (หากเก็บไว้ใน repo รวม) หรือ `.` (หากเป็น repo แยก)
-   - Framework Preset: **Other** (ไม่ต้องตั้ง Build Command) → กด **Deploy**
-2. **ผ่าน Vercel CLI**
-   ```bash
-   cd MU_webGIS
-   vercel --prod
-   ```
-
-## การทดสอบบนเครื่อง (Local Preview)
-
-เนื่องจากแอปโหลดข้อมูล GeoJSON/JSON ผ่าน `fetch()` และใช้ ES Modules (`type="module"`) จึงต้องเปิดผ่าน HTTP server (ห้ามดับเบิลคลิกเปิดแบบ `file://`):
-- ใช้ VS Code Extension **Live Server** คลิกขวาที่ `MU_webGIS/index.html` → **Open with Live Server**
-- หรือรัน `npx serve MU_webGIS` / `python -m http.server 8080`
